@@ -4,22 +4,61 @@ Hochschulprojekt DeNe: Stromflüsse eines Einfamilienhauses im Jahr 2025 in Vier
 
 ## Installation
 
-Python 3.9 oder neuer; alle Befehle im Projektordner.
+Python 3.9 bis 3.12; alle Befehle im Projektordner.
+
+macOS und Linux:
 
 ```bash
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 ```
 
+Windows (PowerShell):
+
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+```
+
+Unter Windows in allen folgenden Befehlen `.venv/bin/python` durch `.venv\Scripts\python` ersetzen.
+
 ## Befehle
 
 ```bash
 .venv/bin/python -m dene jahr                                    # AP2 bis AP4 rechnen, rund 15 s
 .venv/bin/python -m dene ansicht --von 2025-07-21 --bis 2025-07-27  # sechs Stufen für einen Zeitraum
+.venv/bin/python -m dene ap5                                     # AP5: drei Beispielwochen mit Flexibilität, rund 10 s
 .venv/bin/python -m unittest discover -s tests -v                # Tests, auch mit der echten Mappe
 ```
 
+Dieselben Befehle unter Windows:
+
+```powershell
+.venv\Scripts\python -m dene jahr
+.venv\Scripts\python -m dene ansicht --von 2025-07-21 --bis 2025-07-27
+.venv\Scripts\python -m dene ap5
+.venv\Scripts\python -m unittest discover -s tests -v
+```
+
 `jahr` liest `daten/`, prüft die Daten, rechnet die sechs Stufen, prüft alle Bilanzen und schreibt `ergebnisse/`. `ansicht` liest die gespeicherten Ergebnisse ohne Neurechnung und schreibt SVG und PNG nach `ergebnisse/ansichten/` (nicht versioniert). Bis 14 Tage werden Viertelstunden gezeigt, darüber Tageswerte. Ein reines Enddatum zählt inklusive.
+
+### AP5 mit eigenen Angaben
+
+```bash
+.venv/bin/python -m dene ap5 --woche winter --netzladen aus --temperaturband 1,5
+.venv/bin/python -m dene ap5 --von 2025-07-21 --bis 2025-07-28 --ev manuell --ev-start 20:00 --ev-leistung 3,7
+```
+
+| Angabe | Erlaubt | Ohne Angabe |
+| --- | --- | --- |
+| `--woche` | `sommer`, `winter`, `uebergang` | alle drei |
+| `--von`, `--bis` | Tage in 2025, 1 bis 14 Tage; gerechnet wird von 07:00 bis 07:00 Uhr | – |
+| `--ev` | `sofort`, `manuell`, `intelligent` | `intelligent` |
+| `--ev-start`, `--ev-leistung` | nur bei `manuell`: 18:00 bis vor 07:00 Uhr, bis 11 kW | 18:00 Uhr, 11 kW |
+| `--netzladen`, `--heizstab` | `an`, `aus` | `dene/eingaben.py` |
+| `--temperaturband` | 0 bis 2,2 K | `dene/eingaben.py` |
+
+`ap5` liest die Mappe und die gespeicherten AP4-Ergebnisse. Nur der Lauf ganz ohne Angaben schreibt nach `ergebnisse/ap5/` und `ergebnisse/grafiken/`. Mit eigenen Angaben landet das Ergebnis in `ergebnisse/ansichten/ap5/` (nicht versioniert).
 
 AP1 besteht aus drei eigenständigen Skripten. Sie schreiben ihre PNG nach `ergebnisse/grafiken/`:
 
@@ -39,7 +78,9 @@ Alle änderbaren Werte stehen in [dene/eingaben.py](dene/eingaben.py), in AP1 ob
 grep -rn "INPUT:" dene AP1
 ```
 
-Werte, Einheiten und Quellen: [docs/parameter.md](docs/parameter.md). Nach einer Änderung `python -m dene jahr` erneut ausführen.
+Windows: `Select-String -Path dene\*.py, AP1\*.py -Pattern "INPUT:"`
+
+Werte, Einheiten und Quellen: [docs/parameter.md](docs/parameter.md). Nach einer Änderung `python -m dene jahr` erneut ausführen, danach `python -m dene ap5`. Die Werte im Abschnitt „Flexibilität AP5“ brauchen nur `ap5`.
 
 ## Ordner
 
@@ -53,7 +94,8 @@ Werte, Einheiten und Quellen: [docs/parameter.md](docs/parameter.md). Nach einer
 | `ergebnisse/ap2/` | Datenprüfbericht, Eingaben für AP5 |
 | `ergebnisse/ap3/` | Profilvergleich WPuQ mit H25 und H0 |
 | `ergebnisse/ap4/` | je Stufe `quarter.csv` und `daily.csv`, `kennzahlen.csv`, `bilanzpruefung.csv`, `stufen.md` |
-| `ergebnisse/grafiken/` | `ap3_jahr`, `ap4_jahr`, `ap4_sommertag` (SVG, PNG 300 dpi), AP1-Grafiken |
+| `ergebnisse/ap5/` | `kennzahlen.csv`, `fahrplaene_*.csv`, `ev_naechte.csv`, `bilanzpruefung.csv`, `ap5_bericht.md` |
+| `ergebnisse/grafiken/` | `ap3_jahr`, `ap4_jahr`, `ap4_sommertag`, `ap4_kompakt`, `ap5_*` (SVG, PNG 300 dpi), AP1-Grafiken |
 
 ## Arbeitspakete
 
@@ -63,13 +105,13 @@ Werte, Einheiten und Quellen: [docs/parameter.md](docs/parameter.md). Nach einer
 | AP2 | Import, Zeitraster, Datenqualität | `dene/importer.py`, `quality.py` | `ergebnisse/ap2/` |
 | AP3 | Haushaltslast gegen H25/H0 | `dene/analysis.py` | `ergebnisse/ap3/`, `grafiken/ap3_jahr` |
 | AP4 | Sechs kumulative Stufen, Bilanzprüfung | `dene/simulation.py`, `validation.py` | `ergebnisse/ap4/`, `grafiken/ap4_*` |
-| AP5 | Flexibilität: Schnittstelle vorbereitet | `dene/reporting.py` (`ap5_eingaben`) | `ergebnisse/ap2/ap5_*` |
+| AP5 | Fahrpläne für Wärmepumpe, EV und Batterie in drei Beispielwochen | `dene/flexibilitaet.py` | `ergebnisse/ap5/`, `grafiken/ap5_*` |
 | AP6 | Kosten: Tarifschnittstelle vorbereitet | `dene/tariffs.py` | – |
 | AP7 | Optimierung: offen | – | – |
 
 Gemeinsam genutzt: `dene/__main__.py` (Einstieg), `eingaben.py`, `config.py`, `views.py`, `plotting.py`, `reporting.py`.
 
-Systemgrenze: nur Raumwärme (einmalige Kalibrierung der Wärmepumpe auf 5.000 kWh/a), kein Trinkwarmwasser, kein Wärmespeicher, kein Fahrzeug-SoC. Lastform 2020, Wetter und Preise 2025. Zeitbasis UTC, Kalender Europe/Berlin.
+Systemgrenze: nur Raumwärme (einmalige Kalibrierung der Wärmepumpe auf 5.000 kWh/a), kein Trinkwarmwasser. Bis AP4 kein Wärmespeicher und kein Fahrzeug-Ladestand; AP5 ergänzt beides. Lastform 2020, Wetter und Preise 2025. Zeitbasis UTC, Kalender Europe/Berlin.
 
 ## Lizenz
 

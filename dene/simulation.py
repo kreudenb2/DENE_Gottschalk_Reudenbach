@@ -69,8 +69,12 @@ def ev_schedule(q, config):
                          "ev_pending_begin_kwh": begin, "ev_pending_end_kwh": backlog}, index=q.index), trips
 
 
-def simulate(q, config, stage, heat=None, ev=None):
-    """Energiebilanz einer Stufe je Viertelstunde; Batterie und Heizstab regelbasiert."""
+def simulate(q, config, stage, heat=None, ev=None, netzladung=None, entladesperre=None):
+    """Energiebilanz einer Stufe je Viertelstunde; Batterie und Heizstab regelbasiert.
+
+    Optional für AP5, je Viertelstunde in kWh: netzladung (Netzstrom in die Batterie, nach der
+    PV-Ladung) und entladesperre (Batterieinhalt, der nicht entladen werden darf).
+    """
     level = list(STAGES).index(stage)
     with_battery, with_hp, with_ev, with_rod = [level >= n for n in (2, 3, 4, 5)]
     b, r, hp = (config[k] for k in ("battery", "rod", "heat_pump"))
@@ -90,6 +94,9 @@ def simulate(q, config, stage, heat=None, ev=None):
         space, cop = [heat[k].to_numpy() for k in ("space_heat_kwh", "cop_space")]
     allowed = rod_availability(q.local_time, config).to_numpy() & with_rod
     ev_energy = ev.ev_kwh.to_numpy() if with_ev else np.zeros(n)
+    wunsch = np.zeros(n) if netzladung is None else np.asarray(netzladung, dtype=float)
+    sperre = np.zeros(n) if entladesperre is None else np.asarray(entladesperre, dtype=float)
+    netz = np.zeros(n)
     for i in range(n):
         initial_b = state_b
         space_q = space[i] if with_hp else 0.0
@@ -101,9 +108,14 @@ def simulate(q, config, stage, heat=None, ev=None):
         if with_battery:
             charge = min(surplus, b["charge_kw"]*DT, max(0, b["capacity_kwh"]-state_b)/b["eta_charge"])
             state_b += charge*b["eta_charge"]
-            discharge = min(residual, b["discharge_kw"]*DT, state_b*b["eta_discharge"])
+            if wunsch[i] > 0:
+                netz[i] = min(wunsch[i], b["charge_kw"]*DT-charge, max(0, b["capacity_kwh"]-state_b)/b["eta_charge"])
+                state_b += netz[i]*b["eta_charge"]
+            else:
+                frei = max(0, state_b-sperre[i]) if sperre[i] > 0 else state_b
+                discharge = min(residual, b["discharge_kw"]*DT, frei*b["eta_discharge"])
             state_b -= discharge/b["eta_discharge"]
-            loss_b = charge*(1-b["eta_charge"]) + discharge*(1/b["eta_discharge"]-1)
+            loss_b = (charge+netz[i])*(1-b["eta_charge"]) + discharge*(1/b["eta_discharge"]-1)
         # Batterievorrang aus dem reinen WP-Betrieb bleibt fest. Ersetzte WP-Wärme
         # macht im SELBEN Intervall eta*Heizstab/COP elektrische PV frei.
         spare = max(0, surplus-charge)
@@ -119,9 +131,10 @@ def simulate(q, config, stage, heat=None, ev=None):
         load = household[i]+ev_energy[i]+hp_e+rod
         direct = min(load,pv[i])
         values[i] = [household[i],pv[i],hp_e,ev_energy[i],rod,load,direct,
-                     max(0,load-direct-discharge),max(0,pv[i]-direct-charge),charge,discharge,loss_b,
+                     max(0,load-direct-discharge)+netz[i],max(0,pv[i]-direct-charge),charge+netz[i],discharge,loss_b,
                      initial_b,state_b,space_q,hp_q,rod_q]
     for k,v in zip(cols,values.T): out[k]=v
+    if netzladung is not None: out["battery_grid_charge_kwh"] = netz
     out["rod_allowed"] = allowed
     if with_ev:
         for k in ev.columns:

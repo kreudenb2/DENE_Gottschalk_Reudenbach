@@ -61,3 +61,25 @@ HEIZSTAB_WIRKUNGSGRAD = 1.0
 HEIZSTAB_START_H = 0.0
 # INPUT: Heizstab-Freigabe bis (exklusiv), Ortszeit [h]
 HEIZSTAB_ENDE_H = 24.0
+
+# --- Flexibilität AP5: wirkt nur auf python -m dene ap5, nicht auf den Jahreslauf ---
+# INPUT: EV-Batteriekapazität, als Energie am Zähler gerechnet [kWh]
+EV_BATTERIE_KWH = 79
+# INPUT: EV-Ladestand zu Beginn und am Ende, Ziel jeder Ladung [-]
+EV_START_LADESTAND = 0.70
+# INPUT: EV-Mindestreserve nach jeder Fahrt [-]
+EV_MINDESTRESERVE = 0.40
+# INPUT: EV-Ladeleistung beim Laden aus der Hausbatterie [kW]
+EV_LANGSAM_KW = 4.2
+# INPUT: Temperaturband über der Raumtemperatur beim Vorheizen [K]
+WP_TEMPERATURBAND_K = 2.2
+# INPUT: Wirksame Wärmekapazität des Gebäudes [kWh/K]
+GEBAEUDE_WAERMEKAPAZITAET_KWH_K = 12.95
+# INPUT: Elektrische WP-Leistung beim Vorheizen, höchstens [kW]
+WP_VORHEIZEN_MAX_KW = 2.72
+# INPUT: Batterie darf aus dem Netz laden [True/False]
+NETZLADEN_AKTIV = True
+# INPUT: Preisbestandteile ohne Beschaffung, netto [ct/kWh]; Summe aus AP1/verbraucherpreise.py
+PREISBESTANDTEILE_CT_KWH = 22.26
+# INPUT: Anteil der Viertelstunden eines Tages, die als günstig gelten [-]
+GUENSTIG_ANTEIL = 0.25

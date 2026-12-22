@@ -1,0 +1,43 @@
+﻿woche,fall,nacht_ab,fahrt_kwh,sonne_am_tag_kwh,sonne_und_batterie_abends_kwh,fehlt_bis_ziel_kwh,solar_folgetag_kwh,noetig_folgetag_kwh,entscheidung,grund,ladestand_0700
+sommer,Nur EV,2025-07-21,5.0402,0,5.43885,0,0,0,fertig,Ziel mit Solarstrom erreicht,0.705046
+sommer,Nur EV,2025-07-22,5.0402,0,3.39191,1.24963,4.9782,6.28983,Netz,zu wenig Solarstrom am Folgetag,0.7
+sommer,Nur EV,2025-07-23,5.0402,0,4.9782,0.0619949,2.59637,5.10219,Netz,zu wenig Solarstrom am Folgetag,0.7
+sommer,Nur EV,2025-07-24,5.0402,0,2.59637,2.44383,4.61542,7.48403,Netz,zu wenig Solarstrom am Folgetag,0.7
+sommer,Nur EV,2025-07-25,5.0402,0,4.61542,0.424783,34.2523,3.4489,warten,Reserve und Solarstrom am Folgetag reichen,0.694623
+sommer,Nur EV,2025-07-26,3.02412,6.47302,0,0,0,0,fertig,Ziel mit Solarstrom erreicht,0.73828
+sommer,Nur EV,2025-07-27,3.02412,0,0,0,0,0,fertig,Ziel mit Solarstrom erreicht,0.7
+sommer,Alles zusammen,2025-07-21,5.0402,0,5.43885,0,0,0,fertig,Ziel mit Solarstrom erreicht,0.705046
+sommer,Alles zusammen,2025-07-22,5.0402,0,3.39191,1.24963,4.9782,6.28983,Netz,zu wenig Solarstrom am Folgetag,0.7
+sommer,Alles zusammen,2025-07-23,5.0402,0,4.9782,0.0619949,4.53246,5.10219,Netz,zu wenig Solarstrom am Folgetag,0.7
+sommer,Alles zusammen,2025-07-24,5.0402,0,4.53246,0.50774,5.08427,5.54794,Netz,zu wenig Solarstrom am Folgetag,0.7
+sommer,Alles zusammen,2025-07-25,5.0402,0,5.08427,0,0,0,fertig,Ziel mit Solarstrom erreicht,0.700558
+sommer,Alles zusammen,2025-07-26,3.02412,6.00416,0,0,0,0,fertig,Ziel mit Solarstrom erreicht,0.73828
+sommer,Alles zusammen,2025-07-27,3.02412,0,0,0,0,0,fertig,Ziel mit Solarstrom erreicht,0.7
+winter,Nur EV,2025-12-01,5.0402,0,0,5.0402,0,0,Netz,zu wenig Solarstrom am Folgetag,0.7
+winter,Nur EV,2025-12-02,5.0402,0,0,5.0402,0,0,Netz,zu wenig Solarstrom am Folgetag,0.7
+winter,Nur EV,2025-12-03,5.0402,0,0,5.0402,0,0,Netz,zu wenig Solarstrom am Folgetag,0.7
+winter,Nur EV,2025-12-04,5.0402,0,0,5.0402,0,0,Netz,zu wenig Solarstrom am Folgetag,0.7
+winter,Nur EV,2025-12-05,5.0402,0,0,5.0402,0,0,Netz,zu wenig Solarstrom am Folgetag,0.7
+winter,Nur EV,2025-12-06,3.02412,0,0,3.02412,0,0,Netz,zu wenig Solarstrom am Folgetag,0.7
+winter,Nur EV,2025-12-07,3.02412,0,0,3.02412,0,0,Netz,"letzte Nacht, Ziel muss erreicht werden",0.7
+winter,Alles zusammen,2025-12-01,5.0402,0,0,5.0402,0,0,Netz,zu wenig Solarstrom am Folgetag,0.7
+winter,Alles zusammen,2025-12-02,5.0402,0,0,5.0402,0,0,Netz,zu wenig Solarstrom am Folgetag,0.7
+winter,Alles zusammen,2025-12-03,5.0402,0,0,5.0402,0,0,Netz,zu wenig Solarstrom am Folgetag,0.7
+winter,Alles zusammen,2025-12-04,5.0402,0,0,5.0402,0,0,Netz,zu wenig Solarstrom am Folgetag,0.7
+winter,Alles zusammen,2025-12-05,5.0402,0,0,5.0402,0,0,Netz,zu wenig Solarstrom am Folgetag,0.7
+winter,Alles zusammen,2025-12-06,3.02412,0,0,3.02412,0,0,Netz,zu wenig Solarstrom am Folgetag,0.7
+winter,Alles zusammen,2025-12-07,3.02412,0,0,3.02412,0,0,Netz,"letzte Nacht, Ziel muss erreicht werden",0.7
+uebergang,Nur EV,2025-03-10,5.0402,0,0,5.0402,0,0,Netz,zu wenig Solarstrom am Folgetag,0.7
+uebergang,Nur EV,2025-03-11,5.0402,0,0,5.0402,0,0,Netz,zu wenig Solarstrom am Folgetag,0.7
+uebergang,Nur EV,2025-03-12,5.0402,0,0,5.0402,0,0,Netz,zu wenig Solarstrom am Folgetag,0.7
+uebergang,Nur EV,2025-03-13,5.0402,0,0,5.0402,0,0,Netz,zu wenig Solarstrom am Folgetag,0.7
+uebergang,Nur EV,2025-03-14,5.0402,0,0,5.0402,15.5742,8.06432,warten,Reserve und Solarstrom am Folgetag reichen,0.6362
+uebergang,Nur EV,2025-03-15,3.02412,11.0884,0,0,0,0,fertig,Ziel mit Solarstrom erreicht,0.73828
+uebergang,Nur EV,2025-03-16,3.02412,0,0,0,0,0,fertig,Ziel mit Solarstrom erreicht,0.7
+uebergang,Alles zusammen,2025-03-10,5.0402,0,0,5.0402,0,0,Netz,zu wenig Solarstrom am Folgetag,0.7
+uebergang,Alles zusammen,2025-03-11,5.0402,0,0,5.0402,0,0,Netz,zu wenig Solarstrom am Folgetag,0.7
+uebergang,Alles zusammen,2025-03-12,5.0402,0,0,5.0402,0,0,Netz,zu wenig Solarstrom am Folgetag,0.7
+uebergang,Alles zusammen,2025-03-13,5.0402,0,0,5.0402,0,0,Netz,zu wenig Solarstrom am Folgetag,0.7
+uebergang,Alles zusammen,2025-03-14,5.0402,0,0,5.0402,10.811,8.06432,warten,Reserve und Solarstrom am Folgetag reichen,0.6362
+uebergang,Alles zusammen,2025-03-15,3.02412,10.811,0,0,0,0,fertig,Ziel mit Solarstrom erreicht,0.734768
+uebergang,Alles zusammen,2025-03-16,3.02412,0.277424,0,0,0,0,fertig,Ziel mit Solarstrom erreicht,0.7

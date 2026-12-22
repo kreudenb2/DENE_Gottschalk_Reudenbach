@@ -6,6 +6,9 @@ from . import eingaben as e
 PRUEFGRENZEN = {"energy_tolerance_kwh": .02, "share_tolerance": 1e-8, "pv_tolerance_kwh_kwp": .1,
                 "spot_mean_tolerance_eur_mwh": .02, "balance_tolerance_kwh": 1e-8}
 
+# Größter belegter Temperaturschritt (Bampoulas et al., 2021); Obergrenze für WP_TEMPERATURBAND_K.
+TEMPERATURBAND_MAX_K = 2.2
+
 # Für AP6 festzulegen; tariffs.require_tariff_decisions meldet fehlende Werte.
 TARIF = {"scenario": None, "metering_concept": None, "section_14a_module": None,
          "import_energy_eur_kwh": None, "export_eur_kwh_by_scenario": {},
@@ -30,6 +33,11 @@ def load_config():
                "weekday_weight": e.EV_GEWICHT_WERKTAG, "weekend_weight": e.EV_GEWICHT_WOCHENENDE},
         "rod": {"enabled": e.HEIZSTAB_AKTIV, "power_kw": e.HEIZSTAB_LEISTUNG_KW, "eta": e.HEIZSTAB_WIRKUNGSGRAD,
                 "start_hour": e.HEIZSTAB_START_H, "end_hour": e.HEIZSTAB_ENDE_H},
+        "flex": {"ev_capacity_kwh": e.EV_BATTERIE_KWH, "ev_start_share": e.EV_START_LADESTAND,
+                 "ev_reserve_share": e.EV_MINDESTRESERVE, "ev_slow_kw": e.EV_LANGSAM_KW,
+                 "band_k": e.WP_TEMPERATURBAND_K, "building_kwh_k": e.GEBAEUDE_WAERMEKAPAZITAET_KWH_K,
+                 "preheat_kw": e.WP_VORHEIZEN_MAX_KW, "grid_charging": e.NETZLADEN_AKTIV,
+                 "surcharge_ct_kwh": e.PREISBESTANDTEILE_CT_KWH, "cheap_share": e.GUENSTIG_ANTEIL},
         "checks": dict(PRUEFGRENZEN),
         "tariff": dict(TARIF),
     }
@@ -39,7 +47,7 @@ def load_config():
 
 def validate_config(c):
     """Physikalisch unzulässige Werte mit verständlicher Meldung abweisen."""
-    for group in ("pv", "battery", "heat_pump", "ev", "rod", "checks"):
+    for group in ("pv", "battery", "heat_pump", "ev", "rod", "flex", "checks"):
         for key, value in c[group].items():
             if isinstance(value, (int, float)) and (not math.isfinite(value) or value < 0):
                 raise ValueError(f"{group}.{key} muss endlich und nichtnegativ sein")
@@ -64,3 +72,14 @@ def validate_config(c):
         raise ValueError("COP-Stütztemperaturen müssen streng steigen")
     if h["indoor_c"] < h["heat_limit_c"]:
         raise ValueError("Heizgrenze darf Raumtemperatur nicht überschreiten")
+    f = c["flex"]
+    if f["ev_capacity_kwh"] <= 0 or not 0 <= f["ev_reserve_share"] <= f["ev_start_share"] <= 1:
+        raise ValueError("EV: Batterie > 0 kWh und 0 <= Mindestreserve <= Start-Ladestand <= 1 erforderlich")
+    if not 0 < f["ev_slow_kw"] <= e["charge_kw"]:
+        raise ValueError(f"EV_LANGSAM_KW muss über 0 und höchstens bei {e['charge_kw']:g} kW liegen")
+    if f["band_k"] > TEMPERATURBAND_MAX_K:
+        raise ValueError(f"WP_TEMPERATURBAND_K muss zwischen 0 und {TEMPERATURBAND_MAX_K:g} K liegen")
+    if f["building_kwh_k"] <= 0 or f["preheat_kw"] > h["electric_limit_kw"]:
+        raise ValueError("Wärmekapazität > 0 und WP_VORHEIZEN_MAX_KW höchstens WP_MAX_LEISTUNG_KW erforderlich")
+    if not isinstance(f["grid_charging"], bool) or f["cheap_share"] > 1:
+        raise ValueError("NETZLADEN_AKTIV benötigt True/False, GUENSTIG_ANTEIL einen Wert zwischen 0 und 1")

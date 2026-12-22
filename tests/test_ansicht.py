@@ -7,7 +7,7 @@ from dene.simulation import simulate, STAGES
 from dene.views import local_period, select_period, daily_view
 from dene.plotting import cumulative_figure, plt
 
-class Revision(unittest.TestCase):
+class Ansicht(unittest.TestCase):
     def test_dst_selection_daily_sum(self):
         q=frame(); r=simulate(q,testwerte(),'AP4_1_pv')
         for day,n in [('2025-03-30',92),('2025-10-26',100)]:
