@@ -28,6 +28,7 @@ def heat_demand(q, config):
 
 
 def rod_availability(local_time, config):
+    """Heizstab-Freigabe je Viertelstunde aus Schalter und lokalem Zeitfenster."""
     r = config["rod"]
     hours = local_time.dt.hour + local_time.dt.minute/60
     a, b = r["start_hour"], r["end_hour"]
@@ -69,6 +70,7 @@ def ev_schedule(q, config):
 
 
 def simulate(q, config, stage, heat=None, ev=None):
+    """Energiebilanz einer Stufe je Viertelstunde; Batterie und Heizstab regelbasiert."""
     level = list(STAGES).index(stage)
     with_battery, with_hp, with_ev, with_rod = [level >= n for n in (2, 3, 4, 5)]
     b, r, hp = (config[k] for k in ("battery", "rod", "heat_pump"))
@@ -102,8 +104,8 @@ def simulate(q, config, stage, heat=None, ev=None):
             discharge = min(residual, b["discharge_kw"]*DT, state_b*b["eta_discharge"])
             state_b -= discharge/b["eta_discharge"]
             loss_b = charge*(1-b["eta_charge"]) + discharge*(1/b["eta_discharge"]-1)
-        # Freeze battery priority from the all-HP reference dispatch. Replacing HP
-        # heat frees eta*rod/COP electrical PV in the SAME interval.
+        # Batterievorrang aus dem reinen WP-Betrieb bleibt fest. Ersetzte WP-Wärme
+        # macht im SELBEN Intervall eta*Heizstab/COP elektrische PV frei.
         spare = max(0, surplus-charge)
         if allowed[i] and space_q > 0 and spare > 1e-12:
             increment = 1-r["eta"]/cop[i]
@@ -131,6 +133,7 @@ def simulate(q, config, stage, heat=None, ev=None):
 
 
 def scenario_daily(q):
+    """Tageswerte: Energien summiert, Spitzen als Maximum, Zustände Anfang/Ende."""
     groups = q.groupby("date")
     energies = [c for c in q if c.endswith("_kwh") and not any(x in c for x in ("begin", "end"))]
     daily = groups[energies].sum()

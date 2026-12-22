@@ -1,4 +1,4 @@
-"""Strommix und Verbraucherpreise vergleichen. Start: python verbraucherpreise.py"""
+"""Strommix und Verbraucherpreise vergleichen. Start im Projektordner: python AP1/verbraucherpreise.py"""
 
 from pathlib import Path
 import matplotlib.pyplot as plt
@@ -8,6 +8,7 @@ import matplotlib.pyplot as plt
 # Übertragen aus Datenbasis_MK_KI(3).xlsx, Strommixszenarien!A2:A11, D2:D11 und F2:F11.
 # stromerzeugung ist eine Liste mit Dreier-Tupeln:
 # Name der Technologie, Erzeugung 2025 in TWh, Erzeugung 2045 in TWh.
+# INPUT: Stromerzeugung je Technologie 2025 und 2045 [TWh]
 stromerzeugung = [
     ("Steinkohle",    26.70,   0.0),
     ("Braunkohle",    67.22,   0.0),
@@ -23,6 +24,7 @@ stromerzeugung = [
 
 # Quelle: Netzentgeltberechnung!B43:C51, Nettobestandteile in ct/kWh.
 # preisbestandteile enthält Dreier-Tupel aus Name, Wert 2025 und Wert 2045.
+# INPUT: Netto-Preisbestandteile 2025 und 2045 [ct/kWh]
 preisbestandteile = [
     ("Energiebeschaffung",    11.39, 10.258),
     ("Vertrieb und Marge",     4.45,  4.45),
@@ -34,12 +36,16 @@ preisbestandteile = [
     ("Offshore-Netzumlage",    0.82,  0.82),
     ("Stromsteuer",            2.05,  2.05),
 ]
+# INPUT: Jahresverbrauch [kWh/a]
 jahresverbrauch_kwh = 8800
+# INPUT: Umsatzsteuersatz [-]
 umsatzsteuersatz = 0.19
 
 # Die Großhandelsannahme steckt bereits in der Energiebeschaffung.
 # Diese Werte dienen nur der Erklärung und werden nicht noch einmal eingerechnet.
+# INPUT: Großhandelspreis 2025, nur zur Erläuterung [€/MWh]
 grosshandel_2025_eur_mwh = 89.32
+# INPUT: Großhandelspreis 2045, nur zur Erläuterung [€/MWh]
 grosshandel_2045_eur_mwh = 78.00
 
 
@@ -207,8 +213,9 @@ fig.text(0.07, 0.10, "Strommix: Fraunhofer ISE (2025), NEP-Szenario B (2045); no
 fig.text(0.07, 0.065, f"Preis 2045: Modellrechnung auf Preisbasis 2025; externe Großhandelsannahme von Prognos: {deutsch(grosshandel_2045_eur_mwh)} €/MWh.", fontsize=10)
 fig.text(0.07, 0.03, "Eingabewerte: Datenbasis_MK_KI(3).xlsx, Strommixszenarien und Netzentgeltberechnung.", fontsize=10)
 
-# Der Pfad liegt neben dem Skript und hat denselben Namen mit der Endung .png.
-grafik_pfad = Path(__file__).with_suffix(".png")
+# Die PNG landet als ap1_verbraucherpreise.png in ergebnisse/grafiken/.
+grafik_pfad = Path(__file__).resolve().parent.parent / "ergebnisse" / "grafiken" / ("ap1_" + Path(__file__).stem + ".png")
+grafik_pfad.parent.mkdir(parents=True, exist_ok=True)
 # savefig() speichert die Gesamtgrafik als PNG an diesem Pfad.
 fig.savefig(grafik_pfad, dpi=220)
 plt.close(fig)

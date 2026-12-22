@@ -1,8 +1,7 @@
-"""Read-only XLSX-Import auf einem unveränderlichen lokalen Snapshot."""
+"""AP2: Excel-Mappe aus daten/ nur lesend importieren."""
 from dataclasses import dataclass
 from pathlib import Path
 import hashlib
-import shutil
 import zipfile
 import pandas as pd
 import openpyxl
@@ -36,22 +35,22 @@ class Inputs:
     daily_source: pd.DataFrame
     examples: pd.DataFrame
     metadata: dict
-    logbook: list
     provenance: list
-    reference_rows: list
     annual_source: list
 
 
 def expected_index():
+    """Erwartetes UTC-Raster 2025: 35.040 Viertelstunden."""
     return pd.date_range("2024-12-31 23:00", "2025-12-31 23:00", freq="15min", inclusive="left", tz="UTC", name="utc")
 
 
 def dates(values):
-    # Reject numeric cells: pandas would otherwise interpret them as nanoseconds.
+    """Datumszellen lesen; Zahlen ablehnen, sonst deutet pandas sie als Nanosekunden."""
     return values.map(lambda v: pd.to_datetime(v, errors="coerce") if not isinstance(v, (int, float)) else pd.NaT)
 
 
 def hash_file(path):
+    """SHA-256 einer Datei."""
     h = hashlib.sha256()
     with open(path, "rb") as f:
         for block in iter(lambda: f.read(1024 * 1024), b""):
@@ -59,54 +58,27 @@ def hash_file(path):
     return h.hexdigest()
 
 
-def snapshot(source, output):
-    source = Path(source).expanduser().resolve()
-    if source.suffix.lower() != ".xlsx" or not source.is_file() or not zipfile.is_zipfile(source):
-        raise ValueError(f"Gültige lokale .xlsx-Datei erforderlich: {source}")
-    target_dir = Path(output) / "input"
-    target_dir.mkdir(parents=True, exist_ok=True)
-    temp = target_dir / "snapshot.part"
-    if source == temp.resolve():
-        raise ValueError("Quelle darf nicht die temporäre Snapshot-Datei sein")
-    before = source.stat()
-    with source.open("rb") as src, temp.open("wb") as dst:
-        shutil.copyfileobj(src, dst)
-    after = source.stat()
-    digest = hash_file(temp)
-    if (before.st_size, before.st_mtime_ns) != (after.st_size, after.st_mtime_ns) or digest != hash_file(source):
-        temp.unlink()
-        raise ValueError("Quelle änderte sich während der Snapshot-Erstellung. Bitte erneut ausführen.")
-    target = target_dir / f"{source.stem}_{digest[:16]}.xlsx"
-    if source == target.resolve():
-        temp.unlink()
-        raise ValueError("Quelle und Snapshot müssen getrennt sein")
-    temp.replace(target)
-    return target, {"filename": source.name, "source_path": str(source), "sha256": digest,
-                    "snapshot": str(target.resolve()), "bytes": after.st_size}
-
-
-def import_workbook(path, output, config, route=None):
-    snap, metadata = snapshot(path, output)
-    metadata.update({"access_route": route or config["source"]["access_route"],
-                     "sharepoint_url": config["source"]["sharepoint_url"], "model_year": 2025})
-    names = {**COLUMNS, **config["columns"]}
-    unknown = set(config["columns"]) - set(COLUMNS)
-    if unknown:
-        raise ValueError(f"Unbekannte interne Spaltenschlüssel: {sorted(unknown)}")
-    with pd.ExcelFile(snap, engine="openpyxl") as book:
+def import_workbook(path):
+    """Mappe nur lesend importieren; Prüfsumme vor und nach dem Lesen vergleichen."""
+    path = Path(path)
+    if path.suffix.lower() != ".xlsx" or not path.is_file() or not zipfile.is_zipfile(path):
+        raise ValueError(f"Gültige .xlsx-Datei erforderlich: {path.name}")
+    digest = hash_file(path)
+    metadata = {"filename": path.name, "sha256": digest, "bytes": path.stat().st_size, "model_year": 2025}
+    with pd.ExcelFile(path, engine="openpyxl") as book:
         missing = set(SHEETS) - set(book.sheet_names)
         if missing:
             raise ValueError(f"Fehlende Blätter: {sorted(missing)}; gefunden: {book.sheet_names}")
-        # Structure is checked before loading the data tables.
+        # Spalten werden vor dem Laden der Datentabellen geprüft.
         for sheet, required in [("Viertelstunden 2025", ["utc", "local_source", "date_source"] + ENERGIES +
                     ["global_wh_m2", "diffuse_wh_m2", "temperature_c", "spot_eur_mwh", "pv_flag", "temperature_flag"]),
                     ("Tageswerte 2025", ["date", "day_type", "measurement_day", "note"] + ENERGIES +
                     ["temperature_daily_c", "pvgis_kwh_kwp"])]:
             header = pd.read_excel(book, sheet_name=sheet, header=4, nrows=0)
-            absent = [names[k] for k in required if names[k] not in header.columns]
+            absent = [COLUMNS[k] for k in required if COLUMNS[k] not in header.columns]
             if absent:
-                raise ValueError(f"{sheet}: Spalten fehlen: {absent}. Zuordnung in config.columns anpassen.")
-        rename = {v: k for k, v in names.items()}
+                raise ValueError(f"{sheet}: Spalten fehlen: {absent}")
+        rename = {v: k for k, v in COLUMNS.items()}
         q = pd.read_excel(book, sheet_name="Viertelstunden 2025", header=4).rename(columns=rename)
         d = pd.read_excel(book, sheet_name="Tageswerte 2025", header=4).rename(columns=rename)
         examples = pd.read_excel(book, sheet_name="Beispieltage", header=3, nrows=4, usecols="A:I")
@@ -139,29 +111,27 @@ def import_workbook(path, output, config, route=None):
     q["pv_replaced"] = q.pv_flag.ne("")
     q["pvgis_replaced"] = q.pv_flag.str.contains("PVGIS", case=False)
     q["temperature_replaced"] = q.temperature_flag.ne("")
-    # Small metadata sheets in normal mode preserve hyperlinks; no large-sheet normal-mode load.
-    with zipfile.ZipFile(snap) as archive:
+    with zipfile.ZipFile(path) as archive:
         metadata["xlsx_members"] = len(archive.namelist())
-    w = openpyxl.load_workbook(snap, read_only=True, data_only=True)
+    w = openpyxl.load_workbook(path, read_only=True, data_only=True)
     def rows(sheet, start=1, end=None):
         return [{"excel_row": i, "values": list(row)} for i, row in enumerate(
                 w[sheet].iter_rows(min_row=start, max_row=end, values_only=True), start) if any(v is not None for v in row)]
-    logbook = rows("Datenlogbuch AP2")
     provenance = rows("Datenlogbuch AP2", 58, 64)
-    refs = rows("Referenzdaten")
     w.close()
-    # Hyperlinks via ZIP XML, avoids loading 35,040 rows a second time.
+    # Quellenlinks direkt aus dem ZIP-XML, ohne die 35.040 Zeilen erneut zu laden.
     import xml.etree.ElementTree as ET
     links = []
-    with zipfile.ZipFile(snap) as z:
+    with zipfile.ZipFile(path) as z:
         for name in z.namelist():
             if name.startswith("xl/worksheets/_rels/") and name.endswith(".rels"):
                 for el in ET.fromstring(z.read(name)):
                     if el.attrib.get("Type", "").endswith("/hyperlink"):
                         links.append(el.attrib["Target"])
     metadata["source_links"] = sorted(set(links))
-    metadata["column_mapping"] = names
-    return Inputs(q, d, examples, metadata, logbook, provenance, refs, annual)
+    if hash_file(path) != digest:
+        raise ValueError("Mappe änderte sich während des Imports. Bitte erneut ausführen.")
+    return Inputs(q, d, examples, metadata, provenance, annual)
 
 
 def aggregate_daily(q):

@@ -1,68 +1,76 @@
-# DeNe – Abgabe AP2–AP4 und Vorbereitung AP5
+# DeNe – Stromkosten eines Einfamilienhauses
 
-[Einstieg: Abgabeindex](results_abgabe/abgabe_index.md) · [Übergabe an die Dokumentations-KI](results_abgabe/doku_uebergabe.md) · [Struktur und Git-Stand](docs/abgabe_vorbereitung.md)
+Hochschulprojekt DeNe: Stromflüsse eines Einfamilienhauses im Jahr 2025 in Viertelstunden. Haushalt, PV, Batterie, Wärmepumpe, Elektrofahrzeug und Heizstab kommen stufenweise hinzu. Grundlage für Flexibilität (AP5), Kosten (AP6) und Optimierung (AP7).
 
-Der geprüfte Jahreslauf 2025 liegt in `results_abgabe/`: sechs kumulative Stufen auf 35.040 Viertelstunden und 365 lokalen Tagen. Referenz: 10 kWp PV, 7,5 kWh nutzbare Batterie, Lade- und Entladeleistung separat jeweils 4,6 kW. 213 Daten-/Bilanzprüfungen bestanden; sieben zuletzt betroffene Tests bestanden. Die sieben Abgabegrafiken liegen ausschließlich als SVG in `results_abgabe/figures/`.
+## Installation
 
-## Starten und reproduzieren
-
-Vom Projektordner aus; Python ≥3.9. Auf einem neuen Rechner:
+Python 3.9 oder neuer; alle Befehle im Projektordner.
 
 ```bash
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 ```
 
-Geprüfter Startbefehl für die vollständige kompakte Abgabe:
+## Befehle
 
 ```bash
-.venv/bin/python -m dene.abgabe --xlsx "/Users/karlreudenbach/Downloads/DeNe_AP2-AP4_Jahreslastprofil_2025.xlsx" --output results_abgabe
+.venv/bin/python -m dene jahr                                    # AP2 bis AP4 rechnen, rund 15 s
+.venv/bin/python -m dene ansicht --von 2025-07-21 --bis 2025-07-27  # sechs Stufen für einen Zeitraum
+.venv/bin/python -m unittest discover -s tests -v                # Tests, auch mit der echten Mappe
 ```
 
-Auf anderen Rechnern den Excel-Pfad anpassen. Konfiguration: [config.abgabe.json](config.abgabe.json). Die Mappe wird lesend verwendet und als Snapshot archiviert. Der Befehl benötigt außerdem die Referenzdateien aus `results_space_heat/`; die vorgesehene Commit-Liste enthält diese ausdrücklich. Ein vorhandener Ausgabeordner wird aktualisiert; für neue Varianten einen anderen Ausgabeordner verwenden.
+`jahr` liest `daten/`, prüft die Daten, rechnet die sechs Stufen, prüft alle Bilanzen und schreibt `ergebnisse/`. `ansicht` liest die gespeicherten Ergebnisse ohne Neurechnung und schreibt SVG und PNG nach `ergebnisse/ansichten/` (nicht versioniert). Bis 14 Tage werden Viertelstunden gezeigt, darüber Tageswerte. Ein reines Enddatum zählt inklusive.
 
-Nur AP3-Tagesplots und AP4-Sommer-Kurzfassung aus vorhandenen CSVs mit Ortszeit Europe/Berlin erneuern, ohne Simulation:
+AP1 besteht aus drei eigenständigen Skripten. Sie schreiben ihre PNG nach `ergebnisse/grafiken/`:
 
 ```bash
-.venv/bin/python -m dene.local_plots
+.venv/bin/python AP1/netzentgelte.py
+.venv/bin/python AP1/merit_order.py
+.venv/bin/python AP1/verbraucherpreise.py
 ```
 
-Dieser Export wurde geprüft: EV-Spitze am 22.07.2025 um 18:00 Uhr MESZ, 11 kW Ladeleistung. Netzbezugsspitze der EV-Stufe: rund 5,46 kW. [Ortszeit-Prüfung](results_abgabe/local_plot_checks.json).
+Die Eingabewerte stehen oben in jedem Skript (übertragen aus `Datenbasis_MK_KI(3).xlsx`). Die Skripte lesen keine Excel-Datei.
 
-Weitere Zeiträume bleiben über die allgemeine CLI abrufbar, beispielsweise `python -m dene --xlsx … --config config.abgabe.json --baseline results_space_heat --output results_detail --von 2025-07-22 --bis 2025-07-22`. Diese CLI rechnet das Jahr und erzeugt zusätzliche Detailansichten. `--scenario`, `--resolution`, `--example`, `--pv-kwp` und `--no-plots` bleiben verfügbar. Interne Zeitbasis UTC, lokaler Kalender Europe/Berlin; DST-Tage haben 92/100 Intervalle.
+## Eingaben ändern
 
-## Arbeitspakete und Dateien
-
-| Paket | Stand | Quellcode, Dokumentation und Nachweise |
-| --- | --- | --- |
-| AP1 | Eigenständige vorhandene Berechnungen; in dieser Vorbereitung nicht neu geprüft | `AP1/`: drei Python-Skripte, Eingabewerte und Ausgaben |
-| AP2 | Import, Herkunft, Raster und Datenqualität geprüft | `dene/importer.py`, `quality.py`; `results_abgabe/data_checks.md`, `input_metadata.json`, `ap2_quarter.csv`, `ap2_daily.csv` |
-| AP3 | Haushaltslast und H25/H0-Vergleiche fertig | `dene/analysis.py`, `plotting.py`, `local_plots.py`; `results_abgabe/AP3_referenz/`, drei `figures/ap3_*.svg` |
-| AP4 | Sechs Stufen, Jahresbilanzen, Sommeransichten und Wärme-Betriebsfall fertig | `dene/simulation.py`, `validation.py`; `results_abgabe/AP4_*/`, vier `figures/ap4_*.svg`, `scenario_metrics.csv`, `heater_operating_cases.csv` |
-| AP5 | Schnittstelle und Vergleichsregel vorbereitet; Optimierung offen | [Schnittstelle](docs/interface.md); `ap5_inputs.csv`, `ap5_ev_sessions.csv`, `ap5_flexibility.json` in `results_abgabe/` |
-| AP6 | Tarif-Schnittstelle vorbereitet; Kostenrechnung offen | `dene/tariffs.py`, Tarifparameter in den Konfigurationen |
-| AP7–AP8 | Im aktuellen Python-Abgabestand nicht umgesetzt | Keine Fertigstellung behauptet; weitere Umsetzung separat |
-
-Die Paketzuordnung erfolgt über diese Übersicht, ohne bestehende Verzeichnisse zu verschieben. Gemeinsame Infrastruktur: `dene/__main__.py`, `abgabe.py`, `config.py`, `reporting.py`, `revision.py`, `views.py`. Optionale SharePoint-Anbindung: `graph.py`, [Zugriffshinweise](docs/sharepoint.md).
-
-## Systemgrenze und AP5-Einstieg
-
-Ausschließlich Raumwärme: einmalige Kalibrierung der WP-Stufe auf 5.000 kWh elektrischen Jahresverbrauch als Szenarioannahme; danach identischer Wärmebedarf. Heizstab maximal 3 kW, zeitgleiche WP-Wärmesubstitution bei Freigabe und PV-Überschuss nach Batterieladung. Kein Trinkwarmwasser oder Wärmespeicher; keine dynamische Raumtemperatur und kein Fahrzeug-SoC. Lastform aus 2020, Wetter 2025. [Parameter](docs/parameters.md) und [Systemgrenze für Word](results_abgabe/system_boundary_word.md).
-
-AP5 vergleicht verschobene EV-Ladung mit sofortiger AP4-Ladung. Beispiel: 22.07., 18:00 bis 23.07., 07:00 Uhr Ortszeit, unverändert 5,0402 kWh bis zur Abfahrt, maximal 11 kW. Sitzungen über Mitternacht vollständig betrachten. Zielgröße und Tarif sind noch festzulegen.
-
-## Prüfungen und historische Stände
-
-Aktuelle Nachweise stehen im [Abgabeindex](results_abgabe/abgabe_index.md). Historische Teststände sind in `docs/verification.md`, `revision_verification.md` und `space_heat_verification.md` gekennzeichnet. `results`, `results_revision*` und `results_space_heat` bleiben lokale Alt-/Referenzläufe. Ihre Kennzahlen dürfen nicht als 10-kWp-Abgabe ausgegeben werden.
+Alle änderbaren Werte stehen in [dene/eingaben.py](dene/eingaben.py), in AP1 oben in jedem Skript. Jede Eingabe ist mit `# INPUT:` markiert:
 
 ```bash
-DENE_TEST_XLSX="/Users/karlreudenbach/Downloads/DeNe_AP2-AP4_Jahreslastprofil_2025.xlsx" .venv/bin/python -m unittest discover -s tests -v
+grep -rn "INPUT:" dene AP1
 ```
 
-Ohne diese Variable werden Tests gegen die echte Mappe übersprungen. Für reine Dokumentationsänderungen ist kein erneuter Jahreslauf nötig.
+Werte, Einheiten und Quellen: [docs/parameter.md](docs/parameter.md). Nach einer Änderung `python -m dene jahr` erneut ausführen.
 
-## Lizenz und Git-Vorbereitung
+## Ordner
 
-Eigener Projektcode steht unter der [MIT-Lizenz](LICENSE), identisch zur vorhandenen GitHub-Lizenz. Fremddaten, Excel-Inhalte, Referenzprofile und externe Quellen behalten ihre jeweiligen Rechte; die MIT-Lizenz vergibt daran keine neuen Rechte.
+| Ordner | Inhalt |
+| --- | --- |
+| `daten/` | Excel-Mappe DeNe AP2–AP4 2025 (wird nur gelesen) |
+| `AP1/` | Netzentgelte, Merit Order, Verbraucherpreise |
+| `dene/` | Modellcode |
+| `tests/` | Tests mit synthetischen Reihen und mit der echten Mappe |
+| `docs/` | [Parameter](docs/parameter.md), [Schnittstelle AP5/AP6](docs/schnittstelle.md) |
+| `ergebnisse/ap2/` | Datenprüfbericht, Eingaben für AP5 |
+| `ergebnisse/ap3/` | Profilvergleich WPuQ mit H25 und H0 |
+| `ergebnisse/ap4/` | je Stufe `quarter.csv` und `daily.csv`, `kennzahlen.csv`, `bilanzpruefung.csv`, `stufen.md` |
+| `ergebnisse/grafiken/` | `ap3_jahr`, `ap4_jahr`, `ap4_sommertag` (SVG, PNG 300 dpi), AP1-Grafiken |
 
-Die Projektdateien werden auf der bestehenden GitHub-Historie mit initialem MIT-Lizenz-Commit versioniert. Die vorhandene `.gitignore` bleibt unverändert und schließt `results*/` aus; bereits versionierte Ergebnisse bleiben dennoch nachverfolgbar. Die [Dateiliste des ersten Projekt-Commits](docs/first_commit_files.txt) nennt die ausgewählten Dateien ausdrücklich. Die [Vorbereitung](docs/abgabe_vorbereitung.md) dokumentiert den historischen Zustand vor der anschließenden Freigabe von Commit und Push.
+## Arbeitspakete
+
+| AP | Inhalt | Code | Ergebnisse |
+| --- | --- | --- | --- |
+| AP1 | Netzentgelte, Merit Order, Verbraucherpreise | `AP1/` | `ergebnisse/grafiken/ap1_*.png` |
+| AP2 | Import, Zeitraster, Datenqualität | `dene/importer.py`, `quality.py` | `ergebnisse/ap2/` |
+| AP3 | Haushaltslast gegen H25/H0 | `dene/analysis.py` | `ergebnisse/ap3/`, `grafiken/ap3_jahr` |
+| AP4 | Sechs kumulative Stufen, Bilanzprüfung | `dene/simulation.py`, `validation.py` | `ergebnisse/ap4/`, `grafiken/ap4_*` |
+| AP5 | Flexibilität: Schnittstelle vorbereitet | `dene/reporting.py` (`ap5_eingaben`) | `ergebnisse/ap2/ap5_*` |
+| AP6 | Kosten: Tarifschnittstelle vorbereitet | `dene/tariffs.py` | – |
+| AP7 | Optimierung: offen | – | – |
+
+Gemeinsam genutzt: `dene/__main__.py` (Einstieg), `eingaben.py`, `config.py`, `views.py`, `plotting.py`, `reporting.py`.
+
+Systemgrenze: nur Raumwärme (einmalige Kalibrierung der Wärmepumpe auf 5.000 kWh/a), kein Trinkwarmwasser, kein Wärmespeicher, kein Fahrzeug-SoC. Lastform 2020, Wetter und Preise 2025. Zeitbasis UTC, Kalender Europe/Berlin.
+
+## Lizenz
+
+Eigener Code unter der [MIT-Lizenz](LICENSE). Daten in `daten/` und externe Quellen behalten ihre jeweiligen Rechte.

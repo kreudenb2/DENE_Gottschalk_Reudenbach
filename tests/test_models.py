@@ -1,21 +1,24 @@
+"""Modelltests mit synthetischen Reihen und festen Testwerten."""
 import copy
-import io
 import json
 from pathlib import Path
 import tempfile
 import unittest
-from urllib.error import HTTPError
-from email.message import Message
 import numpy as np
 import pandas as pd
 from dene.config import load_config, validate_config
-from dene.importer import expected_index, TZ, hash_file, snapshot
+from dene.importer import expected_index, TZ, import_workbook
 from dene.simulation import simulate, heat_demand, ev_schedule, scenario_daily
 from dene.validation import validate_scenario
-from dene.__main__ import local_period
-from dene.graph import fetch_bytes, download
+from dene.views import local_period
 from dene.tariffs import spot_value_eur, require_tariff_decisions
 from dene.reporting import write_json
+
+
+def testwerte():
+    """Eingaben mit festen Testwerten (5 kWp, 7 kWh), unabhängig von eingaben.py."""
+    c=load_config(); c['pv']['kwp']=5.0; c['battery']['capacity_kwh']=7.0
+    return c
 
 
 def frame(index=None):
@@ -31,7 +34,7 @@ def frame(index=None):
 
 
 class Models(unittest.TestCase):
-    def setUp(self): self.c=load_config()
+    def setUp(self): self.c=testwerte()
     def test_dst_counts_and_spacing(self):
         idx=expected_index(); counts=pd.Series(1,index=idx.tz_convert(TZ)).resample('D').sum()
         self.assertEqual(len(idx),35040); self.assertEqual(len(counts),365)
@@ -123,17 +126,11 @@ class Models(unittest.TestCase):
         r=simulate(q,self.c,'AP4_2_batterie'); d=scenario_daily(r)
         self.assertLessEqual(d.battery_end_kwh.max(),7)
     def test_invalid_parameters(self):
-        for group,key,value in [('battery','eta_charge',1.2),('ev','home_share',1.1),('pv','kwp',-1),('pv','tilt_deg',40)]:
+        for group,key,value in [('battery','eta_charge',1.2),('ev','home_share',1.1),('pv','kwp',-1)]:
             c=copy.deepcopy(self.c); c[group][key]=value
             with self.subTest(key=key),self.assertRaises(ValueError): validate_config(c)
-    def test_typo_rejected(self):
-        with tempfile.TemporaryDirectory() as d:
-            p=Path(d)/'c.json'; p.write_text('{"pv":{"kwpp":5}}')
-            with self.assertRaises(ValueError): load_config(p)
     def test_missing_tariff_decisions(self):
         with self.assertRaisesRegex(ValueError,'AP6'): require_tariff_decisions(self.c,['pv'])
-    def test_no_graph_config(self):
-        with self.assertRaisesRegex(ValueError,'Tenant-ID'): download(self.c,'.')
     def test_json_is_standard_no_nan(self):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/'x.json'; write_json(p,{'x':float('nan'),'y':pd.NaT})
@@ -141,26 +138,7 @@ class Models(unittest.TestCase):
     def test_snapshot_rejects_wrong_filetype(self):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/'x.xlsx'; p.write_text('not a workbook')
-            with self.assertRaises(ValueError): snapshot(p,Path(d)/'out')
-
-
-class GraphSafety(unittest.TestCase):
-    def test_redirect_strips_bearer(self):
-        class Opener:
-            def __init__(self): self.requests=[]
-            def open(self,request,timeout):
-                self.requests.append(request)
-                if len(self.requests)==1:
-                    headers=Message(); headers['Location']='https://download.example.test/file'
-                    raise HTTPError(request.full_url,302,'found',headers,None)
-                return io.BytesIO(b'xlsx')
-        o=Opener(); self.assertEqual(fetch_bytes('https://graph.microsoft.com/v1.0/content','secret',o),b'xlsx')
-        self.assertEqual(o.requests[0].get_header('Authorization'),'Bearer secret')
-        self.assertIsNone(o.requests[1].get_header('Authorization'))
-    def test_token_never_sent_to_other_host(self):
-        with self.assertRaises(ValueError): fetch_bytes('https://example.test/','secret')
-    def test_plain_http_rejected(self):
-        with self.assertRaises(ValueError): fetch_bytes('http://example.test/')
+            with self.assertRaises(ValueError): import_workbook(p)
 
 
 if __name__=='__main__': unittest.main()

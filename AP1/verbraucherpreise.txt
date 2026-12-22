@@ -1,5 +1,0 @@
-Erzeugung 2025: 419.5 TWh; 2045: 1121.1 TWh
-2025: 40,04 ct/kWh; 3.523,83 €/Jahr
-2045: 38,70 ct/kWh; 3.405,28 €/Jahr
-Großhandelsannahme: 89.32 auf 78 €/MWh; bereits in Energiebeschaffung enthalten.
-Grafik gespeichert: verbraucherpreise.png

@@ -1,4 +1,0 @@
-Winterabend: 65 GW, Modellpreis 105 €/MWh, letzter Block: Erdgas
-Sommermittag: 65 GW, Modellpreis 0 €/MWh, letzter Block: Photovoltaik (AC)
-Bei Preisgleichheit folgt die Zuordnung zum letzten Block der Tabellenreihenfolge.
-Grafik gespeichert: merit_order.png

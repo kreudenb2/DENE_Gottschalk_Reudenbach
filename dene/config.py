@@ -1,62 +1,44 @@
-"""Explizite Modellannahmen und strikte Parameterprüfung."""
-import copy
-import json
+"""Modellparameter aus eingaben.py lesen und prüfen."""
 import math
-from pathlib import Path
+from . import eingaben as e
 
-DEFAULTS = {
-    "model_year": 2025,
-    "example_assumptions": True,
-    "source": {"sharepoint_url": None, "access_route": "local_download",
-               "load_shape": "WPuQ 2.0 / 2020_data_15min.hdf5 / SFH20 / HOUSEHOLD",
-               "load_measurement_year": 2020, "weather_year": 2025, "spot_year": 2025},
-    "columns": {},
-    "pv": {"kwp": 5.0, "tilt_deg": 35, "azimuth_deg": 180},
-    "battery": {"capacity_kwh": 7.0, "charge_kw": 4.6, "discharge_kw": 4.6,
-                "eta_charge": math.sqrt(.9), "eta_discharge": math.sqrt(.9),
-                "initial_kwh": 0.0, "terminal_policy": "free_reported"},
-    "heat_pump": {"target_electric_kwh": 5000.0, "heat_limit_c": 15.0,
-                  "indoor_c": 20.0, "cop_curve": [[-15, 2.0], [-7, 2.6], [2, 3.3], [7, 4.0], [15, 4.8], [25, 5.2]],
-                  "electric_limit_kw": 8.0},
-    "ev": {"km_year": 10000.0, "meter_kwh_per_100km": 16.3, "home_share": 1.0,
-           "charge_kw": 11.0, "departure_hour": 7, "arrival_hour": 18,
-           "weekday_weight": 1.0, "weekend_weight": .6},
-    "rod": {"enabled": True, "power_kw": 3.0, "eta": 1.0, "start_hour": 0.0, "end_hour": 24.0},
-    "checks": {"energy_tolerance_kwh": .02, "share_tolerance": 1e-8,
-               "pv_tolerance_kwh_kwp": .1, "spot_mean_tolerance_eur_mwh": .02,
-               "balance_tolerance_kwh": 1e-8},
-    "graph": {"tenant_id": None, "client_id": None, "drive_id": None, "item_id": None,
-              "scopes": ["Files.Read"], "resolve_share": False},
-    "tariff": {"scenario": None, "metering_concept": None, "section_14a_module": None,
-               "import_energy_eur_kwh": None, "export_eur_kwh_by_scenario": {},
-               "network_energy_eur_kwh": None, "base_eur_year": None,
-               "discount_eur_year": None, "metering_eur_year": None,
-               "tax_rate": None, "network_reference": "RheinNetz statt nationaler AP1-Komponente"}
-}
+# Feste Prüftoleranzen der Datenprüfung und Bilanzprüfung, keine Nutzereingaben.
+PRUEFGRENZEN = {"energy_tolerance_kwh": .02, "share_tolerance": 1e-8, "pv_tolerance_kwh_kwp": .1,
+                "spot_mean_tolerance_eur_mwh": .02, "balance_tolerance_kwh": 1e-8}
+
+# Für AP6 festzulegen; tariffs.require_tariff_decisions meldet fehlende Werte.
+TARIF = {"scenario": None, "metering_concept": None, "section_14a_module": None,
+         "import_energy_eur_kwh": None, "export_eur_kwh_by_scenario": {},
+         "network_energy_eur_kwh": None, "base_eur_year": None, "discount_eur_year": None,
+         "metering_eur_year": None, "tax_rate": None,
+         "network_reference": "RheinNetz statt nationaler AP1-Komponente"}
 
 
-def load_config(path=None):
-    result = copy.deepcopy(DEFAULTS)
-    def merge(dst, src, prefix=""):
-        for k, v in src.items():
-            if k not in dst:
-                raise ValueError(f"Unbekannter Parameter: {prefix}{k}")
-            if isinstance(dst[k], dict) and k not in {"columns", "export_eur_kwh_by_scenario"}:
-                if not isinstance(v, dict):
-                    raise ValueError(f"{prefix}{k} muss ein Objekt sein")
-                merge(dst[k], v, prefix + k + ".")
-            else:
-                dst[k] = v
-    if path:
-        merge(result, json.loads(Path(path).read_text(encoding="utf-8")))
-    validate_config(result)
-    return result
+def load_config():
+    """Parameter als verschachteltes Wörterbuch für Simulation und Prüfungen."""
+    c = {
+        "pv": {"kwp": e.PV_LEISTUNG_KWP},
+        "battery": {"capacity_kwh": e.BATTERIE_KAPAZITAET_KWH, "charge_kw": e.BATTERIE_LADELEISTUNG_KW,
+                    "discharge_kw": e.BATTERIE_ENTLADELEISTUNG_KW, "eta_charge": e.BATTERIE_WIRKUNGSGRAD_LADEN,
+                    "eta_discharge": e.BATTERIE_WIRKUNGSGRAD_ENTLADEN, "initial_kwh": 0.0},
+        "heat_pump": {"target_electric_kwh": e.WP_JAHRESSTROM_KWH, "heat_limit_c": e.HEIZGRENZE_C,
+                      "indoor_c": e.RAUMTEMPERATUR_C, "cop_curve": [list(p) for p in e.COP_KENNLINIE],
+                      "electric_limit_kw": e.WP_MAX_LEISTUNG_KW},
+        "ev": {"km_year": e.EV_STRECKE_KM, "meter_kwh_per_100km": e.EV_VERBRAUCH_KWH_100KM,
+               "home_share": e.EV_HEIMLADEANTEIL, "charge_kw": e.EV_LADELEISTUNG_KW,
+               "departure_hour": e.EV_ABFAHRT_H, "arrival_hour": e.EV_ANKUNFT_H,
+               "weekday_weight": e.EV_GEWICHT_WERKTAG, "weekend_weight": e.EV_GEWICHT_WOCHENENDE},
+        "rod": {"enabled": e.HEIZSTAB_AKTIV, "power_kw": e.HEIZSTAB_LEISTUNG_KW, "eta": e.HEIZSTAB_WIRKUNGSGRAD,
+                "start_hour": e.HEIZSTAB_START_H, "end_hour": e.HEIZSTAB_ENDE_H},
+        "checks": dict(PRUEFGRENZEN),
+        "tariff": dict(TARIF),
+    }
+    validate_config(c)
+    return c
 
 
 def validate_config(c):
-    if c["model_year"] != 2025 or any(c["source"][k] != y for k, y in
-            [("load_measurement_year", 2020), ("weather_year", 2025), ("spot_year", 2025)]):
-        raise ValueError("Dieser Eingabevertrag gilt für Modell/Wetter/Spot 2025 und Lastform 2020.")
+    """Physikalisch unzulässige Werte mit verständlicher Meldung abweisen."""
     for group in ("pv", "battery", "heat_pump", "ev", "rod", "checks"):
         for key, value in c[group].items():
             if isinstance(value, (int, float)) and (not math.isfinite(value) or value < 0):
@@ -67,8 +49,6 @@ def validate_config(c):
             raise ValueError("Wirkungsgrade müssen in (0, 1] liegen")
     if b["initial_kwh"] != 0:
         raise ValueError("Batterie beginnt leer: unbekannte Herkunft einer Anfangsladung vermeiden.")
-    if b["terminal_policy"] != "free_reported":
-        raise ValueError("Batterie-Endzustand: free_reported erforderlich")
     if not isinstance(t["enabled"], bool) or not 0 <= t["start_hour"] < 24 or not 0 < t["end_hour"] <= 24:
         raise ValueError("Heizstab-Freigabe benötigt bool und Stunden im Bereich 0 bis 24")
     if any(t[k]*4 != int(t[k]*4) for k in ("start_hour", "end_hour")):
@@ -83,8 +63,4 @@ def validate_config(c):
     if any(curve[i][0] >= curve[i+1][0] for i in range(len(curve)-1)):
         raise ValueError("COP-Stütztemperaturen müssen streng steigen")
     if h["indoor_c"] < h["heat_limit_c"]:
-        raise ValueError("Heizgrenze darf Innentemperatur nicht überschreiten")
-    if (c["pv"]["tilt_deg"], c["pv"]["azimuth_deg"]) != (35, 180):
-        raise ValueError("Die importierte PV-Reihe gilt nur für 35° Neigung und Süden (180°).")
-    if c["source"]["access_route"] not in ("local_download", "onedrive_sync"):
-        raise ValueError("Lokaler Zugriffsweg: local_download oder onedrive_sync")
+        raise ValueError("Heizgrenze darf Raumtemperatur nicht überschreiten")
