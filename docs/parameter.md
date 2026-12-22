@@ -1,6 +1,6 @@
 # Parameter
 
-Alle änderbaren Werte stehen in [dene/eingaben.py](../dene/eingaben.py) und sind dort mit `# INPUT:` markiert. Nach einer Änderung neu rechnen: `python -m dene jahr`. `dene/config.py` prüft die Werte und bricht bei unzulässigen Angaben ab.
+Alle änderbaren Werte stehen in [dene/eingaben.py](../dene/eingaben.py) und sind dort mit `# INPUT:` markiert. Nach einer Änderung neu rechnen: `python -m dene jahr`, danach `ap5` und `ap6`. `dene/config.py` prüft die Werte und bricht bei unzulässigen Angaben ab.
 
 | Größe | Wert | Einheit | Quelle / Begründung |
 | --- | --- | --- | --- |
@@ -50,8 +50,33 @@ Diese Werte wirken nur auf `python -m dene ap5`, nicht auf den Jahreslauf. „An
 
 Zulässige Nutzereingaben: Temperaturband 0 bis 2,2 K, EV-Leistung über 0 bis 11 kW, EV-Start 18:00 bis vor 07:00 Uhr (muss bis zur Abfahrt reichen), Zeitraum 1 bis 14 Tage in 2025.
 
+## AP6: Preise und Tarife
+
+Alle Preise netto. Diese Werte wirken nur auf `python -m dene ap6`. „Auftrag“ heißt: im AP6-Auftrag vorgegeben, im Repository nicht belegt; die Quelle im Projektbericht angeben.
+
+| Größe | Wert | Einheit | Herkunft |
+| --- | --- | --- | --- |
+| Tarif | dynamisch | – | Auswahl `dynamisch` oder `fest` |
+| § 14a-Variante | modul1+3 | – | Auswahl `standard`, `modul1` oder `modul1+3` |
+| Energie, dynamisch | Day-Ahead je Viertelstunde | ct/kWh | Spotpreise 2025 der Mappe; negative Preise bleiben negativ |
+| Energie, fest | 11,39 | ct/kWh | AP1, `verbraucherpreise.py` |
+| Vertrieb / Messstellenbetrieb | 4,45 / 0,48 | ct/kWh | AP1, `verbraucherpreise.py` |
+| Konzession / KWKG / besondere Netznutzung | 1,60 / 0,28 / 1,56 | ct/kWh | AP1, `verbraucherpreise.py` |
+| Offshore / Stromsteuer | 0,82 / 2,05 | ct/kWh | AP1, `verbraucherpreise.py`; alle sieben zusammen 11,24 |
+| Netzentgelt, Grund- / Arbeitspreis | 160 / 5,77 | EUR/a, ct/kWh | RheinNetz, Auftrag; ersetzt das bundesweite Netzentgelt aus AP1 (11,02 ct/kWh) |
+| Modul 1, Pauschale | 110,50 | EUR/a | RheinNetz, Auftrag |
+| Modul 2, Grund- / Arbeitspreis | 0 / 2,31 | EUR/a, ct/kWh | RheinNetz, Auftrag |
+| Modul 3, Niedriglast 23:45 bis 05:45 Uhr | 1,73 | ct/kWh | RheinNetz, Auftrag |
+| Modul 3, Hochlast 18:00 bis 20:15 Uhr | 10,34 | ct/kWh | RheinNetz, Auftrag |
+| Modul 3 gilt ab | 01.04.2025 | – | Auftrag; vorher 5,77 ct/kWh |
+| Umsatzsteuer | 19 | % | AP1, `verbraucherpreise.py`; auf die Einspeisevergütung keine (Annahme) |
+| Einspeisevergütung | 8,20 | ct/kWh | Auftrag: Teileinspeisung bis 10 kWp, Inbetriebnahme 2023 |
+| PV-Gestehungskosten | 5,10 | ct/kWh | Auftrag: LCOE aus AP1, 51,01 EUR/MWh; steht nicht in den AP1-Skripten |
+
+Gegenprobe: Mit 8.800 kWh und gleichmäßigem Verbrauch ergeben die Netzentgelte genau die Beträge in `AP1/netzentgelte.py` (667,76, 557,26, 494,76 und 506,08 EUR/a). `PREISBESTANDTEILE_CT_KWH` (22,26) gilt weiter nur für die AP5-Fahrpläne.
+
 ## Feste Werte
 
-Feste Werte in `dene/config.py` (keine Nutzereingaben): Batterie startet leer; Prüftoleranzen der Daten- und Bilanzprüfung (Bilanz 1e−8 kWh); AP6-Tarifvorlage `TARIF`, deren Werte noch festzulegen sind.
+Feste Werte in `dene/config.py` (keine Nutzereingaben): Batterie startet leer; Prüftoleranzen der Daten- und Bilanzprüfung (Bilanz 1e−8 kWh).
 
 Eingabedaten: `daten/DeNe_AP2-AP4_Jahreslastprofil_2025.xlsx` mit Haushaltslast [WPuQ](https://doi.org/10.5281/zenodo.5642902) SFH20 (Messjahr 2020), BDEW H25/H0/P25/S25, DWD-Temperatur Köln/Bonn, PV-Ertrag und PVGIS-Vergleich sowie Day-Ahead-Spotpreise 2025. Alle Haushaltsprofile sind auf 3.800 kWh/a normiert.

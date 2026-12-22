@@ -1,4 +1,5 @@
 """Modellparameter aus eingaben.py lesen und prüfen."""
+from datetime import date
 import math
 from . import eingaben as e
 
@@ -9,12 +10,7 @@ PRUEFGRENZEN = {"energy_tolerance_kwh": .02, "share_tolerance": 1e-8, "pv_tolera
 # Größter belegter Temperaturschritt (Bampoulas et al., 2021); Obergrenze für WP_TEMPERATURBAND_K.
 TEMPERATURBAND_MAX_K = 2.2
 
-# Für AP6 festzulegen; tariffs.require_tariff_decisions meldet fehlende Werte.
-TARIF = {"scenario": None, "metering_concept": None, "section_14a_module": None,
-         "import_energy_eur_kwh": None, "export_eur_kwh_by_scenario": {},
-         "network_energy_eur_kwh": None, "base_eur_year": None, "discount_eur_year": None,
-         "metering_eur_year": None, "tax_rate": None,
-         "network_reference": "RheinNetz statt nationaler AP1-Komponente"}
+TARIFE, MODULE = ("dynamisch", "fest"), ("standard", "modul1", "modul1+3")
 
 
 def load_config():
@@ -39,10 +35,53 @@ def load_config():
                  "preheat_kw": e.WP_VORHEIZEN_MAX_KW, "grid_charging": e.NETZLADEN_AKTIV,
                  "surcharge_ct_kwh": e.PREISBESTANDTEILE_CT_KWH, "cheap_share": e.GUENSTIG_ANTEIL},
         "checks": dict(PRUEFGRENZEN),
-        "tariff": dict(TARIF),
+        "tariff": {"name": e.TARIF, "module": e.MODUL_14A, "energy_ct_kwh": e.ENERGIE_FEST_CT_KWH,
+                   "levies_ct_kwh": {"vertrieb": e.VERTRIEB_CT_KWH, "messstellenbetrieb": e.MESSSTELLENBETRIEB_CT_KWH,
+                                     "konzession": e.KONZESSIONSABGABE_CT_KWH, "kwkg": e.KWKG_UMLAGE_CT_KWH,
+                                     "netznutzung": e.BESONDERE_NETZNUTZUNG_CT_KWH, "offshore": e.OFFSHORE_UMLAGE_CT_KWH,
+                                     "stromsteuer": e.STROMSTEUER_CT_KWH},
+                   "grid_base_eur": e.NETZ_GRUNDPREIS_EUR, "grid_ct_kwh": e.NETZ_ARBEITSPREIS_CT_KWH,
+                   "module1_eur": e.MODUL1_PAUSCHALE_EUR, "module2_base_eur": e.MODUL2_GRUNDPREIS_EUR,
+                   "module2_ct_kwh": e.MODUL2_ARBEITSPREIS_CT_KWH, "module3_low_ct_kwh": e.MODUL3_NIEDRIG_CT_KWH,
+                   "module3_high_ct_kwh": e.MODUL3_HOCH_CT_KWH, "low_hours": tuple(e.MODUL3_NIEDRIG_H),
+                   "high_hours": tuple(e.MODUL3_HOCH_H), "module3_from": e.MODUL3_AB, "vat": e.UMSATZSTEUER,
+                   "export_ct_kwh": e.EINSPEISEVERGUETUNG_CT_KWH, "pv_lcoe_ct_kwh": e.PV_GESTEHUNGSKOSTEN_CT_KWH},
     }
     validate_config(c)
     return c
+
+
+def viertelstunden(von_h, bis_h):
+    """Viertelstunden (0 bis 95) eines Zeitfensters, auch über Mitternacht; Ende exklusiv."""
+    a, b = int(von_h*4), int(bis_h*4)
+    return {i % 96 for i in range(a, b if a < b else b+96)}
+
+
+def pruefe_tarif(tarif, modul, module=MODULE):
+    """Unbekannte Tarife und Netzentgeltvarianten mit den erlaubten Werten abweisen."""
+    for name, wert, erlaubt in (("Tarif", tarif, TARIFE), ("§ 14a-Variante", modul, module)):
+        if wert not in erlaubt:
+            raise ValueError(f"{name} '{wert}' ist unzulässig; erlaubt: {', '.join(erlaubt)}")
+
+
+def validate_tariff(t):
+    """AP6-Preise, Zeitfenster und Startdatum prüfen."""
+    pruefe_tarif(t["name"], t["module"])
+    preise = {**t, **t["levies_ct_kwh"]}
+    for key in set(preise)-{"name", "module", "levies_ct_kwh", "low_hours", "high_hours", "module3_from"}:
+        if not isinstance(preise[key], (int, float)) or not math.isfinite(preise[key]) or preise[key] < 0:
+            raise ValueError(f"tariff.{key} muss eine endliche, nichtnegative Zahl sein")
+    if t["vat"] > 1:
+        raise ValueError("UMSATZSTEUER als Anteil zwischen 0 und 1 angeben, z. B. 0.19")
+    for von, bis in (t["low_hours"], t["high_hours"]):
+        if not 0 <= von < 24 or not 0 < bis <= 24 or von == bis or von*4 != int(von*4) or bis*4 != int(bis*4):
+            raise ValueError("Zeitfenster von Modul 3 müssen zwischen 0 und 24 Uhr auf dem 15-Minuten-Raster liegen")
+    if viertelstunden(*t["low_hours"]) & viertelstunden(*t["high_hours"]):
+        raise ValueError("Niedriglast und Hochlast von Modul 3 dürfen sich nicht überschneiden")
+    try:
+        date.fromisoformat(t["module3_from"])
+    except (TypeError, ValueError):
+        raise ValueError(f"MODUL3_AB '{t['module3_from']}' ist kein Datum; erlaubt: JJJJ-MM-TT") from None
 
 
 def validate_config(c):
@@ -83,3 +122,4 @@ def validate_config(c):
         raise ValueError("Wärmekapazität > 0 und WP_VORHEIZEN_MAX_KW höchstens WP_MAX_LEISTUNG_KW erforderlich")
     if not isinstance(f["grid_charging"], bool) or f["cheap_share"] > 1:
         raise ValueError("NETZLADEN_AKTIV benötigt True/False, GUENSTIG_ANTEIL einen Wert zwischen 0 und 1")
+    validate_tariff(c["tariff"])
