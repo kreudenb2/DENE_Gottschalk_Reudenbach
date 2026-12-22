@@ -1,4 +1,4 @@
-"""Einstieg: python -m dene jahr | ansicht --von JJJJ-MM-TT --bis JJJJ-MM-TT | ap5 [Optionen] | ap6 [Optionen]"""
+"""Einstieg: python -m dene jahr | ansicht --von JJJJ-MM-TT --bis JJJJ-MM-TT | ap5 | ap6 | ap7 [Optionen]"""
 import argparse
 from pathlib import Path
 import sys
@@ -220,8 +220,92 @@ def ap6(args):
     print(f"\nFertig: Ergebnisse in {ziel.relative_to(PROJEKT).as_posix()}")
 
 
+def ap7(args):
+    """AP7 rechnen. Nur der Lauf ohne Angaben schreibt nach ergebnisse/ap7 und grafiken; mit Angaben nach ansichten/ap7."""
+    import time
+    import numpy as np
+    from . import flexibilitaet as flex, optimierung as opt
+    from .config import pruefe_netzgrenze
+    from .kosten import bezugspreis, KOSTEN
+    from .plotting import ap5_woche, ap7_sensitivitaet, komma
+    beginn, config = time.time(), load_config()
+    t, o = config["tariff"], config["opt"]
+    standard = all(v is None for k, v in vars(args).items() if k != "befehl")
+    if args.tarif is not None: t["name"] = args.tarif
+    if args.modul is not None: t["module"] = args.modul
+    pruefe_tarif(t["name"], t["module"])
+    grenze = o["grid_limit_kw"]
+    if args.netzgrenze is not None:
+        try:
+            grenze = float(args.netzgrenze.replace(",", "."))
+        except ValueError:
+            raise ValueError(f"--netzgrenze: '{args.netzgrenze}' ist keine Zahl; erlaubt: eine Zahl über 0 kW") from None
+    pruefe_netzgrenze(grenze)
+    if args.woche is not None and args.woche not in flex.WOCHEN:
+        raise ValueError(f"--woche: '{args.woche}' ist unzulässig; erlaubt: {', '.join(flex.WOCHEN)}")
+    ap4 = lade_ergebnisse([flex.STUFE])[flex.STUFE]
+    ap5 = lade_wochen(ap4)
+    print("AP7: Mappe lesen …", flush=True)
+    jahr_daten = flex.lade_jahr(import_workbook(MAPPE).quarter, config)
+    ziel, tabellen, pruefungen = ordner("ap7" if standard else "ansichten/ap7"), {}, []
+
+    def lauf(name, g, c, start, netzgrenze=grenze, ev_ende=None):
+        print(f"  {name} …", flush=True)
+        r, p = opt.optimiere(g, c, start, netzgrenze, ev_ende)
+        pruefungen.extend({"Lauf": name, **zeile} for zeile in p.rows)
+        return r
+
+    def zeile(fall, r, **extra):
+        return {**extra, "Fall": fall, **opt.kennzahlen(r, config), **opt.endstaende(r, config)}
+
+    wochen = []
+    for name in [args.woche] if args.woche else flex.WOCHEN:
+        von = pd.Timestamp(flex.WOCHEN[name])
+        z = flex.zeitraum(jahr_daten, config, von, von+pd.Timedelta(days=7), ap4)
+        g = opt.grundlage(z["q"], z["heat"], z["ev"], z["h_kw_k"], z["config"])
+        start = opt.anfang(z["config"], z["config"]["battery"]["initial_kwh"])
+        ref = ap4.loc[z["q"].index]
+        r = lauf(f"Woche {name}", g, z["config"], start, ev_ende=start["ev_stand"])
+        for fall, reihe in [("AP4", ref), ("AP5 Alles zusammen", ap5[name]["Alles zusammen"]), ("AP7", r)]:
+            wochen.append(zeile(fall, reihe, Woche=WOCHENNAMEN[name]))
+        if standard and name == "winter":
+            kw = o["plot_limit_kw"]
+            r = lauf(f"Woche winter, Netzgrenze {kw:g} kW", g, z["config"], start, kw, start["ev_stand"])
+            ap5_woche(ref, r, ordner("grafiken")/"ap7_winterwoche", config["battery"]["capacity_kwh"],
+                      f"AP7 (Optimierung, Netzgrenze {komma(kw)} kW)", bezugspreis(ref, config).bezugspreis*(1+t["vat"]),
+                      "Preis brutto\n(ct/kWh)", 11, kw)
+    tabellen["wochenvergleich"] = pd.DataFrame(wochen)
+    if args.woche is None:
+        g = opt.grundlage(jahr_daten["q"], jahr_daten["heat"], jahr_daten["ev"], jahr_daten["h_kw_k"], config)
+        basis = lauf("Jahr", g, config, opt.anfang(config))
+        tabellen["jahresvergleich"] = pd.DataFrame([zeile("Referenz AP4", ap4), zeile("AP7 optimiert", basis)])
+        if standard:
+            netz = [zeile("ohne Grenze", basis, **{"Netzgrenze [kW]": np.nan})]
+            for kw in o["grid_limits_kw"]:
+                r = lauf(f"Jahr, Netzgrenze {kw:g} kW", g, config, opt.anfang(config), kw)
+                netz.append(zeile(f"{komma(kw)} kW", r, **{"Netzgrenze [kW]": kw}))
+            netz = pd.DataFrame(netz)
+            netz.insert(2, "Mehrkosten [EUR]", netz[KOSTEN]-netz[KOSTEN].iloc[0])
+            tabellen["netzgrenze"] = netz
+            rechne = lambda name, g, c, tarif, modul: basis if name.endswith("(Basis)") else lauf(f"Sensitivität {name}", g, c, opt.anfang(c))
+            niedrig, hoch = o["lcoe_range_ct_kwh"]
+            tabellen["sensitivitaet"] = opt.sensitivitaeten(jahr_daten, ap4, config, t["name"], t["module"],
+                                                            (niedrig, t["pv_lcoe_ct_kwh"], hoch), rechne)
+            ap7_sensitivitaet(tabellen["sensitivitaet"], ordner("grafiken")/"ap7_sensitivitaet")
+    zahl = lambda x: komma(x, 2)
+    for name, tabelle in tabellen.items():
+        csv(tabelle, ziel/f"{name}.csv", False, float_format="%.4f")
+        index = [k for k in ("Woche", "Gruppe", "Fall") if k in tabelle]
+        spalten = [k for k in tabelle if k not in index and k in (KOSTEN, "Einsparung [EUR]", "Referenz [EUR]", "Optimiert [EUR]",
+                   "Mehrkosten [EUR]", "Netzbezug [kWh]", "Einspeisung [kWh]", "Netzspitze [kW]", "Autarkie [%]",
+                   "Batterie Ende [kWh]", "EV Ende [kWh]", "Raumtemperatur Ende [°C]")]
+        print(f"\n{name} ({t['name']}, {t['module']})\n"+tabelle.set_index(index)[spalten].to_string(float_format=zahl))
+    csv(pd.DataFrame(pruefungen), ziel/"bilanzpruefung.csv", False)
+    print(f"\nFertig: {len(pruefungen)} Prüfungen bestanden, {time.time()-beginn:.0f} s. Ergebnisse in {ziel.relative_to(PROJEKT).as_posix()}")
+
+
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="python -m dene", description="DeNe: Stromflüsse und Kosten eines Einfamilienhauses, AP2 bis AP6")
+    parser = argparse.ArgumentParser(prog="python -m dene", description="DeNe: Stromflüsse und Kosten eines Einfamilienhauses, AP2 bis AP7")
     commands = parser.add_subparsers(dest="befehl", required=True)
     commands.add_parser("jahr", help="Jahreslauf AP2 bis AP4 rechnen")
     view = commands.add_parser("ansicht", help="Sechs Stufen für einen Zeitraum zeichnen, ohne Neurechnung")
@@ -240,10 +324,16 @@ def main(argv=None):
     cost = commands.add_parser("ap6", help="Kosten aus ergebnisse/ap4 und ap5; ohne Angaben alle Tarife und Varianten")
     cost.add_argument("--tarif", help="dynamisch oder fest")
     cost.add_argument("--modul", help="standard, modul1 oder modul1+3")
+    opti = commands.add_parser("ap7", help="Optimierung (LP, rollierender Horizont); ohne Angaben Jahr, Wochen, Netzgrenzen, Sensitivitäten")
+    opti.add_argument("--woche", help="sommer, winter oder uebergang; nur diese Woche")
+    opti.add_argument("--tarif", help="dynamisch oder fest")
+    opti.add_argument("--modul", help="standard, modul1 oder modul1+3")
+    opti.add_argument("--netzgrenze", help="Netzgrenze für den Bezug in kW, z. B. 8")
     args = parser.parse_args(argv)
     try:
         if args.befehl == "ap5": ap5(args)
         elif args.befehl == "ap6": ap6(args)
+        elif args.befehl == "ap7": ap7(args)
         else: jahr() if args.befehl == "jahr" else ansicht(args.von, args.bis)
     except (ValueError, OSError, KeyError) as exc:
         print(f"FEHLER: {exc}", file=sys.stderr)

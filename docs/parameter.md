@@ -52,7 +52,7 @@ Zulässige Nutzereingaben: Temperaturband 0 bis 2,2 K, EV-Leistung über 0 bis 1
 
 ## AP6: Preise und Tarife
 
-Alle Preise netto. Diese Werte wirken nur auf `python -m dene ap6`. „Auftrag“ heißt: im AP6-Auftrag vorgegeben, im Repository nicht belegt; die Quelle im Projektbericht angeben.
+Alle Preise netto. Diese Werte wirken auf `python -m dene ap6` und `ap7`. Netzentgelte: RheinNetz GmbH (2025), Preisblätter Strom 2025, übernommen über die AP1-Mappe.
 
 | Größe | Wert | Einheit | Herkunft |
 | --- | --- | --- | --- |
@@ -63,17 +63,34 @@ Alle Preise netto. Diese Werte wirken nur auf `python -m dene ap6`. „Auftrag�
 | Vertrieb / Messstellenbetrieb | 4,45 / 0,48 | ct/kWh | AP1, `verbraucherpreise.py` |
 | Konzession / KWKG / besondere Netznutzung | 1,60 / 0,28 / 1,56 | ct/kWh | AP1, `verbraucherpreise.py` |
 | Offshore / Stromsteuer | 0,82 / 2,05 | ct/kWh | AP1, `verbraucherpreise.py`; alle sieben zusammen 11,24 |
-| Netzentgelt, Grund- / Arbeitspreis | 160 / 5,77 | EUR/a, ct/kWh | RheinNetz, Auftrag; ersetzt das bundesweite Netzentgelt aus AP1 (11,02 ct/kWh) |
-| Modul 1, Pauschale | 110,50 | EUR/a | RheinNetz, Auftrag |
-| Modul 2, Grund- / Arbeitspreis | 0 / 2,31 | EUR/a, ct/kWh | RheinNetz, Auftrag |
-| Modul 3, Niedriglast 23:45 bis 05:45 Uhr | 1,73 | ct/kWh | RheinNetz, Auftrag |
-| Modul 3, Hochlast 18:00 bis 20:15 Uhr | 10,34 | ct/kWh | RheinNetz, Auftrag |
-| Modul 3 gilt ab | 01.04.2025 | – | Auftrag; vorher 5,77 ct/kWh |
+| Netzentgelt, Grund- / Arbeitspreis | 160 / 5,77 | EUR/a, ct/kWh | RheinNetz GmbH (2025), Preisblätter Strom 2025, über die AP1-Mappe; ersetzt das bundesweite Netzentgelt aus AP1 (11,02 ct/kWh) |
+| Modul 1, Pauschale | 110,50 | EUR/a | RheinNetz GmbH (2025), Preisblätter Strom 2025, über die AP1-Mappe |
+| Modul 2, Grund- / Arbeitspreis | 0 / 2,31 | EUR/a, ct/kWh | RheinNetz GmbH (2025), Preisblätter Strom 2025, über die AP1-Mappe |
+| Modul 3, Niedriglast 23:45 bis 05:45 Uhr | 1,73 | ct/kWh | RheinNetz GmbH (2025), Preisblätter Strom 2025, über die AP1-Mappe |
+| Modul 3, Hochlast 18:00 bis 20:15 Uhr | 10,34 | ct/kWh | RheinNetz GmbH (2025), Preisblätter Strom 2025, über die AP1-Mappe |
+| Modul 3 gilt ab | 01.04.2025 | – | RheinNetz GmbH (2025), Preisblätter Strom 2025, über die AP1-Mappe; vorher 5,77 ct/kWh |
 | Umsatzsteuer | 19 | % | AP1, `verbraucherpreise.py`; auf die Einspeisevergütung keine (Annahme) |
-| Einspeisevergütung | 8,20 | ct/kWh | Auftrag: Teileinspeisung bis 10 kWp, Inbetriebnahme 2023 |
-| PV-Gestehungskosten | 5,10 | ct/kWh | Auftrag: LCOE aus AP1, 51,01 EUR/MWh; steht nicht in den AP1-Skripten |
+| Einspeisevergütung | 8,20 | ct/kWh | EEG 2023, Teileinspeisung bis 10 kWp, Inbetriebnahme bis Januar 2024 |
+| PV-Gestehungskosten | 5,10 | ct/kWh | AP1-Mappe, Blatt "Berechnung LCOE & LCOS" (51,01 EUR/MWh) |
 
 Gegenprobe: Mit 8.800 kWh und gleichmäßigem Verbrauch ergeben die Netzentgelte genau die Beträge in `AP1/netzentgelte.py` (667,76, 557,26, 494,76 und 506,08 EUR/a). `PREISBESTANDTEILE_CT_KWH` (22,26) gilt weiter nur für die AP5-Fahrpläne.
+
+## AP7: Optimierung
+
+Diese Werte wirken nur auf `python -m dene ap7`. Alle Grenzen der Speicher stammen aus AP4 und AP5 (Abschnitte oben); der Heizstab bleibt aus.
+
+| Größe | Wert | Einheit | Herkunft |
+| --- | --- | --- | --- |
+| Netzgrenze für den Bezug | keine | kW | `AP7_NETZGRENZE_KW`; `--netzgrenze` überschreibt |
+| Netzgrenzen im Vergleich | 11 / 8 / 6 | kW | `AP7_NETZGRENZEN_VERGLEICH_KW`; 11 kW = EV-Ladeleistung |
+| Netzgrenze in der Grafik der Winterwoche | 6 | kW | `AP7_NETZGRENZE_GRAFIK_KW` |
+| PV-Gestehungskosten niedrig / hoch | 4,10 / 6,90 | ct/kWh | `AP7_LCOE_SPANNE_CT_KWH`; AP1-Mappe, Blatt "Berechnung LCOE & LCOS"; Mitte 5,10 |
+| Planungshorizont | bis 24 Uhr, danach täglich 13:00 Uhr bis Ende Folgetag | – | fest; Day-Ahead-Preise ab 13:00 Uhr bekannt |
+| Mindestabstand Planungspreis über Vergütung | 0,01 | ct/kWh | fest; bewertet wird mit dem echten Preis |
+| Zuschlag Laden / Entladen | 0 bis 1e−6 / 1e−6 | EUR/kWh | fest; nur zur Auswahl unter gleich guten Lösungen |
+| Abstand der Entladesperre unter dem geplanten Stand | 1e−7 | kWh | fest |
+
+Literatur zum Verfahren: Langer und Volling (Applied Energy; arXiv 2009.02349) sowie Stute et al. (arXiv 2402.06711) optimieren Haushalte mit PV, Speicher, Wärmepumpe oder EV als gemischt-ganzzahliges lineares Programm (MILP) mit rollierendem Horizont. AP7 nutzt die einfachere Form ohne ganzzahlige Variablen (LP); gleichzeitiges Laden und Entladen machen die Wirkungsgradverluste und die Zuschläge unwirtschaftlich, die Umsetzung mit `simulate()` schließt es ohnehin aus.
 
 ## Feste Werte
 
