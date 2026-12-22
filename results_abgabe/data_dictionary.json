@@ -1,0 +1,154 @@
+{
+  "local_time": {
+    "unit": "Metadatum/Kennzeichen",
+    "daily_aggregation": "not aggregated"
+  },
+  "date": {
+    "unit": "Metadatum/Kennzeichen",
+    "daily_aggregation": "not aggregated"
+  },
+  "day_type": {
+    "unit": "Metadatum/Kennzeichen",
+    "daily_aggregation": "not aggregated"
+  },
+  "measurement_day": {
+    "unit": "Metadatum/Kennzeichen",
+    "daily_aggregation": "not aggregated"
+  },
+  "temperature_c": {
+    "unit": "°C",
+    "daily_aggregation": "mean"
+  },
+  "spot_eur_mwh": {
+    "unit": "EUR/MWh",
+    "daily_aggregation": "time-weighted mean"
+  },
+  "pv_flag": {
+    "unit": "Metadatum/Kennzeichen",
+    "daily_aggregation": "not aggregated"
+  },
+  "temperature_flag": {
+    "unit": "Metadatum/Kennzeichen",
+    "daily_aggregation": "not aggregated"
+  },
+  "pv_replaced": {
+    "unit": "Metadatum/Kennzeichen",
+    "daily_aggregation": "not aggregated"
+  },
+  "pvgis_replaced": {
+    "unit": "Metadatum/Kennzeichen",
+    "daily_aggregation": "not aggregated"
+  },
+  "temperature_replaced": {
+    "unit": "Metadatum/Kennzeichen",
+    "daily_aggregation": "not aggregated"
+  },
+  "household_kwh": {
+    "unit": "kWh/Intervall",
+    "daily_aggregation": "sum"
+  },
+  "pv_kwh": {
+    "unit": "kWh/Intervall",
+    "daily_aggregation": "sum"
+  },
+  "hp_kwh": {
+    "unit": "kWh/Intervall",
+    "daily_aggregation": "sum"
+  },
+  "ev_kwh": {
+    "unit": "kWh/Intervall",
+    "daily_aggregation": "sum"
+  },
+  "rod_kwh": {
+    "unit": "kWh/Intervall",
+    "daily_aggregation": "sum"
+  },
+  "load_kwh": {
+    "unit": "kWh/Intervall",
+    "daily_aggregation": "sum"
+  },
+  "pv_direct_kwh": {
+    "unit": "kWh/Intervall",
+    "daily_aggregation": "sum"
+  },
+  "grid_import_kwh": {
+    "unit": "kWh/Intervall",
+    "daily_aggregation": "sum"
+  },
+  "grid_export_kwh": {
+    "unit": "kWh/Intervall",
+    "daily_aggregation": "sum"
+  },
+  "battery_charge_kwh": {
+    "unit": "kWh/Intervall",
+    "daily_aggregation": "sum"
+  },
+  "battery_discharge_kwh": {
+    "unit": "kWh/Intervall",
+    "daily_aggregation": "sum"
+  },
+  "battery_loss_kwh": {
+    "unit": "kWh/Intervall",
+    "daily_aggregation": "sum"
+  },
+  "battery_begin_kwh": {
+    "unit": "kWh Zustand",
+    "daily_aggregation": "first"
+  },
+  "battery_end_kwh": {
+    "unit": "kWh Zustand",
+    "daily_aggregation": "last"
+  },
+  "space_heat_kwh": {
+    "unit": "kWh/Intervall",
+    "daily_aggregation": "sum"
+  },
+  "hp_heat_kwh": {
+    "unit": "kWh/Intervall",
+    "daily_aggregation": "sum"
+  },
+  "rod_heat_kwh": {
+    "unit": "kWh/Intervall",
+    "daily_aggregation": "sum"
+  },
+  "rod_allowed": {
+    "unit": "Metadatum/Kennzeichen",
+    "daily_aggregation": "not aggregated"
+  },
+  "load_kw": {
+    "unit": "kW",
+    "daily_aggregation": "not aggregated"
+  },
+  "pv_kw": {
+    "unit": "kW",
+    "daily_aggregation": "not aggregated"
+  },
+  "grid_import_kw": {
+    "unit": "kW",
+    "daily_aggregation": "not aggregated"
+  },
+  "grid_export_kw": {
+    "unit": "kW",
+    "daily_aggregation": "not aggregated"
+  },
+  "h25_kwh": {
+    "unit": "kWh/Intervall",
+    "daily_aggregation": "sum"
+  },
+  "h0_kwh": {
+    "unit": "kWh/Intervall",
+    "daily_aggregation": "sum"
+  },
+  "p25_share": {
+    "unit": "Anteil am Jahr",
+    "daily_aggregation": "sum"
+  },
+  "s25_share": {
+    "unit": "Anteil am Jahr",
+    "daily_aggregation": "sum"
+  },
+  "pv_kwh_kwp": {
+    "unit": "kWh/kWp pro Intervall",
+    "daily_aggregation": "sum"
+  }
+}

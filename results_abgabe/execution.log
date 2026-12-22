@@ -1,0 +1,24 @@
+Herkunftshinweis: SharePoint-Link fehlt; Dateiname und SHA-256 werden dokumentiert.
+Importiere Snapshot und prüfe AP2 …
+Berechne und validiere AP3_referenz …
+Berechne und validiere AP4_1_pv …
+Berechne und validiere AP4_2_batterie …
+Berechne und validiere AP4_3_waermepumpe …
+Berechne und validiere AP4_4_elektrofahrzeug …
+Berechne und validiere AP4_5_heizstab …
+/Users/karlreudenbach/DENE/dene/abgabe.py:24: DtypeWarning: Columns (7,8) have mixed types. Specify dtype option on import or set low_memory=False.
+  q=pd.read_csv(out/stage/'quarter.csv',index_col=0)
+/Users/karlreudenbach/DENE/dene/abgabe.py:24: DtypeWarning: Columns (7,8) have mixed types. Specify dtype option on import or set low_memory=False.
+  q=pd.read_csv(out/stage/'quarter.csv',index_col=0)
+/Users/karlreudenbach/DENE/dene/abgabe.py:24: DtypeWarning: Columns (7,8) have mixed types. Specify dtype option on import or set low_memory=False.
+  q=pd.read_csv(out/stage/'quarter.csv',index_col=0)
+/Users/karlreudenbach/DENE/dene/abgabe.py:24: DtypeWarning: Columns (7,8) have mixed types. Specify dtype option on import or set low_memory=False.
+  q=pd.read_csv(out/stage/'quarter.csv',index_col=0)
+/Users/karlreudenbach/DENE/dene/abgabe.py:24: DtypeWarning: Columns (7,8) have mixed types. Specify dtype option on import or set low_memory=False.
+  q=pd.read_csv(out/stage/'quarter.csv',index_col=0)
+/Users/karlreudenbach/DENE/dene/abgabe.py:24: DtypeWarning: Columns (7,8) have mixed types. Specify dtype option on import or set low_memory=False.
+  q=pd.read_csv(out/stage/'quarter.csv',index_col=0)
+/Users/karlreudenbach/DENE/dene/abgabe.py:29: DtypeWarning: Columns (7,8) have mixed types. Specify dtype option on import or set low_memory=False.
+  old=pd.read_csv('results_space_heat/AP3_referenz/quarter.csv')
+Fertig: /Users/karlreudenbach/DENE/results_abgabe/technical_report.md (213 Prüfungen bestanden)
+Kompakte Abgabe erfolgreich: results_abgabe/doku_uebergabe.md

@@ -1,0 +1,76 @@
+﻿comparison,source,result,reference,deviation,interpretation
+h25_kwh daily_MAE_kwh,Tagesaggregation der Mappe,2.42777831783,0,,Formvergleich: einzelner Messhaushalt gegenüber geglättetem Gruppenprofil; Jahresenergie vorgegeben.
+h25_kwh Monatsanteil 01,Mappe / lokale Monate,10.0621174957,6.76539382207,3.29672367363,"Prozentpunkte, Vergleich minus WPuQ."
+h25_kwh Monatsanteil 02,Mappe / lokale Monate,8.77400867426,8.69483225287,0.0791764213961,"Prozentpunkte, Vergleich minus WPuQ."
+h25_kwh Monatsanteil 03,Mappe / lokale Monate,8.83080118085,10.2220902589,-1.39128907808,"Prozentpunkte, Vergleich minus WPuQ."
+h25_kwh Monatsanteil 04,Mappe / lokale Monate,8.1807408979,7.84247733006,0.338263567842,"Prozentpunkte, Vergleich minus WPuQ."
+h25_kwh Monatsanteil 05,Mappe / lokale Monate,7.75828398416,7.62403892901,0.134245055148,"Prozentpunkte, Vergleich minus WPuQ."
+h25_kwh Monatsanteil 06,Mappe / lokale Monate,7.20431475783,7.38240074898,-0.178085991149,"Prozentpunkte, Vergleich minus WPuQ."
+h25_kwh Monatsanteil 07,Mappe / lokale Monate,7.37038314011,8.96649183246,-1.59610869235,"Prozentpunkte, Vergleich minus WPuQ."
+h25_kwh Monatsanteil 08,Mappe / lokale Monate,7.35235107868,9.03234853229,-1.67999745361,"Prozentpunkte, Vergleich minus WPuQ."
+h25_kwh Monatsanteil 09,Mappe / lokale Monate,7.25646354827,8.49852606472,-1.24206251645,"Prozentpunkte, Vergleich minus WPuQ."
+h25_kwh Monatsanteil 10,Mappe / lokale Monate,8.32550020702,8.52667658132,-0.201176374295,"Prozentpunkte, Vergleich minus WPuQ."
+h25_kwh Monatsanteil 11,Mappe / lokale Monate,8.86434171878,7.61019365052,1.25414806826,"Prozentpunkte, Vergleich minus WPuQ."
+h25_kwh Monatsanteil 12,Mappe / lokale Monate,10.0206933164,8.83452999677,1.18616331966,"Prozentpunkte, Vergleich minus WPuQ."
+h0_kwh daily_MAE_kwh,Tagesaggregation der Mappe,2.27546930628,0,,Formvergleich: einzelner Messhaushalt gegenüber geglättetem Gruppenprofil; Jahresenergie vorgegeben.
+h0_kwh Monatsanteil 01,Mappe / lokale Monate,8.32681140107,6.76539382207,1.561417579,"Prozentpunkte, Vergleich minus WPuQ."
+h0_kwh Monatsanteil 02,Mappe / lokale Monate,7.28297456621,8.69483225287,-1.41185768665,"Prozentpunkte, Vergleich minus WPuQ."
+h0_kwh Monatsanteil 03,Mappe / lokale Monate,7.90224133601,10.2220902589,-2.31984892292,"Prozentpunkte, Vergleich minus WPuQ."
+h0_kwh Monatsanteil 04,Mappe / lokale Monate,8.27171755927,7.84247733006,0.429240229206,"Prozentpunkte, Vergleich minus WPuQ."
+h0_kwh Monatsanteil 05,Mappe / lokale Monate,8.86200619207,7.62403892901,1.23796726306,"Prozentpunkte, Vergleich minus WPuQ."
+h0_kwh Monatsanteil 06,Mappe / lokale Monate,8.52263607314,7.38240074898,1.14023532416,"Prozentpunkte, Vergleich minus WPuQ."
+h0_kwh Monatsanteil 07,Mappe / lokale Monate,9.24449885425,8.96649183246,0.278007021789,"Prozentpunkte, Vergleich minus WPuQ."
+h0_kwh Monatsanteil 08,Mappe / lokale Monate,8.7233167266,9.03234853229,-0.309031805685,"Prozentpunkte, Vergleich minus WPuQ."
+h0_kwh Monatsanteil 09,Mappe / lokale Monate,7.8448269385,8.49852606472,-0.65369912622,"Prozentpunkte, Vergleich minus WPuQ."
+h0_kwh Monatsanteil 10,Mappe / lokale Monate,8.24265699543,8.52667658132,-0.284019585882,"Prozentpunkte, Vergleich minus WPuQ."
+h0_kwh Monatsanteil 11,Mappe / lokale Monate,8.14474240867,7.61019365052,0.534548758152,"Prozentpunkte, Vergleich minus WPuQ."
+h0_kwh Monatsanteil 12,Mappe / lokale Monate,8.63157094876,8.83452999677,-0.202959048011,"Prozentpunkte, Vergleich minus WPuQ."
+PV Jahresertrag bei 1 kWp,DWD-Modell / PVGIS-Stundenreferenz der Mappe,1084.50268287,1166.3852373,-81.8825544282,"kWh/kWp; identische 35°/Südausrichtung. Zwei Modellketten, keine unabhängige Anlagenmessung."
+PV Monatsenergie 01,"DWD / PVGIS, 1 kWp, 35°, Süd",24.7209852078,34.0847349769,-9.36374976919,"kWh/kWp; Wetterdatenbasis, Umrechnung und zeitliche Auflösung unterscheiden sich."
+PV Monatsenergie 02,"DWD / PVGIS, 1 kWp, 35°, Süd",50.0904764548,61.3687747552,-11.2782983004,"kWh/kWp; Wetterdatenbasis, Umrechnung und zeitliche Auflösung unterscheiden sich."
+PV Monatsenergie 03,"DWD / PVGIS, 1 kWp, 35°, Süd",118.673309815,129.171828554,-10.4985187389,"kWh/kWp; Wetterdatenbasis, Umrechnung und zeitliche Auflösung unterscheiden sich."
+PV Monatsenergie 04,"DWD / PVGIS, 1 kWp, 35°, Süd",135.301786187,135.7699322,-0.468146013302,"kWh/kWp; Wetterdatenbasis, Umrechnung und zeitliche Auflösung unterscheiden sich."
+PV Monatsenergie 05,"DWD / PVGIS, 1 kWp, 35°, Süd",150.42791703,148.637878644,1.7900383862,"kWh/kWp; Wetterdatenbasis, Umrechnung und zeitliche Auflösung unterscheiden sich."
+PV Monatsenergie 06,"DWD / PVGIS, 1 kWp, 35°, Süd",149.301844055,151.349962508,-2.04811845318,"kWh/kWp; Wetterdatenbasis, Umrechnung und zeitliche Auflösung unterscheiden sich."
+PV Monatsenergie 07,"DWD / PVGIS, 1 kWp, 35°, Süd",130.853014484,132.606884605,-1.75387012099,"kWh/kWp; Wetterdatenbasis, Umrechnung und zeitliche Auflösung unterscheiden sich."
+PV Monatsenergie 08,"DWD / PVGIS, 1 kWp, 35°, Süd",133.360315703,141.236781559,-7.87646585648,"kWh/kWp; Wetterdatenbasis, Umrechnung und zeitliche Auflösung unterscheiden sich."
+PV Monatsenergie 09,"DWD / PVGIS, 1 kWp, 35°, Süd",89.7640680718,96.5745303437,-6.81046227186,"kWh/kWp; Wetterdatenbasis, Umrechnung und zeitliche Auflösung unterscheiden sich."
+PV Monatsenergie 10,"DWD / PVGIS, 1 kWp, 35°, Süd",40.0168961175,46.4442470088,-6.42735089135,"kWh/kWp; Wetterdatenbasis, Umrechnung und zeitliche Auflösung unterscheiden sich."
+PV Monatsenergie 11,"DWD / PVGIS, 1 kWp, 35°, Süd",34.3105878598,51.4741468639,-17.1635590041,"kWh/kWp; Wetterdatenbasis, Umrechnung und zeitliche Auflösung unterscheiden sich."
+PV Monatsenergie 12,"DWD / PVGIS, 1 kWp, 35°, Süd",27.6814818834,37.6655352781,-9.98405339466,"kWh/kWp; Wetterdatenbasis, Umrechnung und zeitliche Auflösung unterscheiden sich."
+p25_share Viertelstunden-MAE Anteil/a,Normierter Modellnetzbezug / BDEW,2.16715852623e-05,0,,PV-Fall bzw. PV+Batterie vor WP/EV; Gruppenprofil mit unbekanntem Anlagenmix ist kein Sollprofil des Einzelhauses.
+p25_share Tages-MAE Anteil/a,Normierter Modellnetzbezug / BDEW,0.000874614643798,0,,"Vergleich der Form, nicht der absoluten Jahresenergie."
+p25_share Monatsanteil 01,Modell / BDEW,9.3819773646,14.4998520105,-5.11787464588,Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe.
+p25_share Monatsanteil 02,Modell / BDEW,11.0766746086,10.5545407941,0.522133814571,Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe.
+p25_share Monatsanteil 03,Modell / BDEW,9.47282226386,9.47243245964,0.000389804229203,Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe.
+p25_share Monatsanteil 04,Modell / BDEW,6.20349534771,7.17526727445,-0.971771926734,Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe.
+p25_share Monatsanteil 05,Modell / BDEW,5.10368947897,4.50301638655,0.600673092418,Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe.
+p25_share Monatsanteil 06,Modell / BDEW,4.36262161209,4.03162146414,0.331000147951,Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe.
+p25_share Monatsanteil 07,Modell / BDEW,6.36201414169,4.19150561314,2.17050852854,Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe.
+p25_share Monatsanteil 08,Modell / BDEW,7.13895218709,4.68416321392,2.45478897317,Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe.
+p25_share Monatsanteil 09,Modell / BDEW,7.86039160636,5.33287705959,2.52751454677,Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe.
+p25_share Monatsanteil 10,Modell / BDEW,10.0812507826,7.8658837599,2.21536702266,Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe.
+p25_share Monatsanteil 11,Modell / BDEW,10.1547215863,11.5236990561,-1.36897746983,Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe.
+p25_share Monatsanteil 12,Modell / BDEW,12.8013890201,16.165140908,-3.36375188786,Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe.
+s25_share Viertelstunden-MAE Anteil/a,Normierter Modellnetzbezug / BDEW,3.92042034791e-05,0,,PV-Fall bzw. PV+Batterie vor WP/EV; Gruppenprofil mit unbekanntem Anlagenmix ist kein Sollprofil des Einzelhauses.
+s25_share Tages-MAE Anteil/a,Normierter Modellnetzbezug / BDEW,0.00268470335326,0,,"Vergleich der Form, nicht der absoluten Jahresenergie."
+s25_share Monatsanteil 01,Modell / BDEW,19.9184631146,20.7214386572,-0.802975542673,Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe.
+s25_share Monatsanteil 02,Modell / BDEW,15.4927815367,12.4088539774,3.08392755923,Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe.
+s25_share Monatsanteil 03,Modell / BDEW,1.78548419385,7.8448048699,-6.05932067604,Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe.
+s25_share Monatsanteil 04,Modell / BDEW,1.03515124726,4.24862909542,-3.21347784816,Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe.
+s25_share Monatsanteil 05,Modell / BDEW,0,1.46536397376,-1.46536397376,Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe.
+s25_share Monatsanteil 06,Modell / BDEW,0,1.06812526777,-1.06812526777,Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe.
+s25_share Monatsanteil 07,Modell / BDEW,0,1.38326129451,-1.38326129451,Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe.
+s25_share Monatsanteil 08,Modell / BDEW,0.062085689297,1.86691067468,-1.80482498538,Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe.
+s25_share Monatsanteil 09,Modell / BDEW,3.21764021431,2.18937110306,1.02826911125,Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe.
+s25_share Monatsanteil 10,Modell / BDEW,12.457643444,7.02661893138,5.43102451263,Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe.
+s25_share Monatsanteil 11,Modell / BDEW,17.4067755166,15.0479384598,2.35883705679,Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe.
+s25_share Monatsanteil 12,Modell / BDEW,28.6239750434,24.728683695,3.89529134841,Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe.
+Batterie nutzbare kWh,https://solar.htw-berlin.de/studien/stromspeicher-inspektion-2026/,7.5,7,0.5,A1-Referenz des Datenlogbuchs; konstante Kapazität ohne Alterung.
+Batterie Entladegrenze kW,https://solar.htw-berlin.de/studien/stromspeicher-inspektion-2026/,4.6,4.6,0,Ladegrenze symmetrisch modelliert; kein lastabhängiges Wechselrichtermodell.
+Batterie AC-Rundlaufwirkungsgrad,Datenlogbuch / Modellannahme,0.9,0.9,-1.11022302463e-16,"Separat vom HTW-SPI A1 = 93,2 % (5-kW-Referenz). SPI bewertet das Gesamtsystem und ist kein Rundlaufwirkungsgrad."
+EV Zählerenergie kWh/a,https://www.adac.de/rund-ums-fahrzeug/autokatalog/marken-modelle/vw/vw-id-3/,1630,1630,0,"16,3 kWh/100 km enthalten Ladeaufwand. Keine erneute Verlustaufschlagung."
+EV Strecke km/Tag,https://www.bmv.de/SharedDocs/DE/Anlage/G/mid-2023-ergebnisbericht.pdf?__blob=publicationFile#page=89,27.397260274,26.2,1.19726027397,"MiD 2023 mittlere tägliche Fahrleistung pro Auto; stichtagsbezogen, nicht gleich geschätzter Jahresfahrleistung. Ladezeiten sind Modellannahme."
+AP4_3_waermepumpe Erzeugerarbeitszahl,https://www.ise.fraunhofer.de/de/forschungsprojekte/wp-qs-im-bestand.html,3.69258777248,3.4,0.292587772478,"Feld 2024: Luft/Wasser 2,6–4,9. Vergleich vor Speicherverlusten, einschließlich Heizstab. COP als effektive Erzeugerkennlinie angenommen; Abtauung/Standby nur pauschal in Kennlinie, keine vollständige Feldvalidierung."
+AP4_4_elektrofahrzeug Erzeugerarbeitszahl,https://www.ise.fraunhofer.de/de/forschungsprojekte/wp-qs-im-bestand.html,3.69258777248,3.4,0.292587772478,"Feld 2024: Luft/Wasser 2,6–4,9. Vergleich vor Speicherverlusten, einschließlich Heizstab. COP als effektive Erzeugerkennlinie angenommen; Abtauung/Standby nur pauschal in Kennlinie, keine vollständige Feldvalidierung."
+AP4_5_heizstab Erzeugerarbeitszahl,https://www.ise.fraunhofer.de/de/forschungsprojekte/wp-qs-im-bestand.html,3.44475113214,3.4,0.0447511321425,"Feld 2024: Luft/Wasser 2,6–4,9. Vergleich vor Speicherverlusten, einschließlich Heizstab. COP als effektive Erzeugerkennlinie angenommen; Abtauung/Standby nur pauschal in Kennlinie, keine vollständige Feldvalidierung."

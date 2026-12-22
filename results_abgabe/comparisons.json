@@ -1,0 +1,602 @@
+[
+  {
+    "comparison": "h25_kwh daily_MAE_kwh",
+    "source": "Tagesaggregation der Mappe",
+    "result": 2.4277783178324435,
+    "reference": 0,
+    "deviation": null,
+    "interpretation": "Formvergleich: einzelner Messhaushalt gegenüber geglättetem Gruppenprofil; Jahresenergie vorgegeben."
+  },
+  {
+    "comparison": "h25_kwh Monatsanteil 01",
+    "source": "Mappe / lokale Monate",
+    "result": 10.06211749569912,
+    "reference": 6.765393822073347,
+    "deviation": 3.296723673625773,
+    "interpretation": "Prozentpunkte, Vergleich minus WPuQ."
+  },
+  {
+    "comparison": "h25_kwh Monatsanteil 02",
+    "source": "Mappe / lokale Monate",
+    "result": 8.774008674262646,
+    "reference": 8.694832252866549,
+    "deviation": 0.07917642139609704,
+    "interpretation": "Prozentpunkte, Vergleich minus WPuQ."
+  },
+  {
+    "comparison": "h25_kwh Monatsanteil 03",
+    "source": "Mappe / lokale Monate",
+    "result": 8.830801180845418,
+    "reference": 10.222090258927786,
+    "deviation": -1.3912890780823677,
+    "interpretation": "Prozentpunkte, Vergleich minus WPuQ."
+  },
+  {
+    "comparison": "h25_kwh Monatsanteil 04",
+    "source": "Mappe / lokale Monate",
+    "result": 8.180740897904494,
+    "reference": 7.84247733006229,
+    "deviation": 0.3382635678422039,
+    "interpretation": "Prozentpunkte, Vergleich minus WPuQ."
+  },
+  {
+    "comparison": "h25_kwh Monatsanteil 05",
+    "source": "Mappe / lokale Monate",
+    "result": 7.758283984161071,
+    "reference": 7.62403892901317,
+    "deviation": 0.1342450551479013,
+    "interpretation": "Prozentpunkte, Vergleich minus WPuQ."
+  },
+  {
+    "comparison": "h25_kwh Monatsanteil 06",
+    "source": "Mappe / lokale Monate",
+    "result": 7.2043147578342905,
+    "reference": 7.382400748983629,
+    "deviation": -0.17808599114933887,
+    "interpretation": "Prozentpunkte, Vergleich minus WPuQ."
+  },
+  {
+    "comparison": "h25_kwh Monatsanteil 07",
+    "source": "Mappe / lokale Monate",
+    "result": 7.37038314011033,
+    "reference": 8.966491832463692,
+    "deviation": -1.5961086923533623,
+    "interpretation": "Prozentpunkte, Vergleich minus WPuQ."
+  },
+  {
+    "comparison": "h25_kwh Monatsanteil 08",
+    "source": "Mappe / lokale Monate",
+    "result": 7.352351078680062,
+    "reference": 9.032348532287042,
+    "deviation": -1.6799974536069797,
+    "interpretation": "Prozentpunkte, Vergleich minus WPuQ."
+  },
+  {
+    "comparison": "h25_kwh Monatsanteil 09",
+    "source": "Mappe / lokale Monate",
+    "result": 7.256463548265691,
+    "reference": 8.498526064715959,
+    "deviation": -1.242062516450268,
+    "interpretation": "Prozentpunkte, Vergleich minus WPuQ."
+  },
+  {
+    "comparison": "h25_kwh Monatsanteil 10",
+    "source": "Mappe / lokale Monate",
+    "result": 8.325500207020934,
+    "reference": 8.526676581316247,
+    "deviation": -0.2011763742953132,
+    "interpretation": "Prozentpunkte, Vergleich minus WPuQ."
+  },
+  {
+    "comparison": "h25_kwh Monatsanteil 11",
+    "source": "Mappe / lokale Monate",
+    "result": 8.86434171877804,
+    "reference": 7.610193650515617,
+    "deviation": 1.2541480682624222,
+    "interpretation": "Prozentpunkte, Vergleich minus WPuQ."
+  },
+  {
+    "comparison": "h25_kwh Monatsanteil 12",
+    "source": "Mappe / lokale Monate",
+    "result": 10.020693316437915,
+    "reference": 8.834529996774684,
+    "deviation": 1.1861633196632315,
+    "interpretation": "Prozentpunkte, Vergleich minus WPuQ."
+  },
+  {
+    "comparison": "h0_kwh daily_MAE_kwh",
+    "source": "Tagesaggregation der Mappe",
+    "result": 2.275469306276865,
+    "reference": 0,
+    "deviation": null,
+    "interpretation": "Formvergleich: einzelner Messhaushalt gegenüber geglättetem Gruppenprofil; Jahresenergie vorgegeben."
+  },
+  {
+    "comparison": "h0_kwh Monatsanteil 01",
+    "source": "Mappe / lokale Monate",
+    "result": 8.32681140107406,
+    "reference": 6.765393822073347,
+    "deviation": 1.5614175790007137,
+    "interpretation": "Prozentpunkte, Vergleich minus WPuQ."
+  },
+  {
+    "comparison": "h0_kwh Monatsanteil 02",
+    "source": "Mappe / lokale Monate",
+    "result": 7.282974566214258,
+    "reference": 8.694832252866549,
+    "deviation": -1.411857686652291,
+    "interpretation": "Prozentpunkte, Vergleich minus WPuQ."
+  },
+  {
+    "comparison": "h0_kwh Monatsanteil 03",
+    "source": "Mappe / lokale Monate",
+    "result": 7.902241336011244,
+    "reference": 10.222090258927786,
+    "deviation": -2.3198489229165418,
+    "interpretation": "Prozentpunkte, Vergleich minus WPuQ."
+  },
+  {
+    "comparison": "h0_kwh Monatsanteil 04",
+    "source": "Mappe / lokale Monate",
+    "result": 8.271717559268632,
+    "reference": 7.84247733006229,
+    "deviation": 0.42924022920634197,
+    "interpretation": "Prozentpunkte, Vergleich minus WPuQ."
+  },
+  {
+    "comparison": "h0_kwh Monatsanteil 05",
+    "source": "Mappe / lokale Monate",
+    "result": 8.862006192074503,
+    "reference": 7.62403892901317,
+    "deviation": 1.237967263061333,
+    "interpretation": "Prozentpunkte, Vergleich minus WPuQ."
+  },
+  {
+    "comparison": "h0_kwh Monatsanteil 06",
+    "source": "Mappe / lokale Monate",
+    "result": 8.522636073140943,
+    "reference": 7.382400748983629,
+    "deviation": 1.140235324157313,
+    "interpretation": "Prozentpunkte, Vergleich minus WPuQ."
+  },
+  {
+    "comparison": "h0_kwh Monatsanteil 07",
+    "source": "Mappe / lokale Monate",
+    "result": 9.244498854252377,
+    "reference": 8.966491832463692,
+    "deviation": 0.2780070217886852,
+    "interpretation": "Prozentpunkte, Vergleich minus WPuQ."
+  },
+  {
+    "comparison": "h0_kwh Monatsanteil 08",
+    "source": "Mappe / lokale Monate",
+    "result": 8.723316726601867,
+    "reference": 9.032348532287042,
+    "deviation": -0.30903180568517463,
+    "interpretation": "Prozentpunkte, Vergleich minus WPuQ."
+  },
+  {
+    "comparison": "h0_kwh Monatsanteil 09",
+    "source": "Mappe / lokale Monate",
+    "result": 7.844826938495963,
+    "reference": 8.498526064715959,
+    "deviation": -0.6536991262199958,
+    "interpretation": "Prozentpunkte, Vergleich minus WPuQ."
+  },
+  {
+    "comparison": "h0_kwh Monatsanteil 10",
+    "source": "Mappe / lokale Monate",
+    "result": 8.242656995434475,
+    "reference": 8.526676581316247,
+    "deviation": -0.28401958588177223,
+    "interpretation": "Prozentpunkte, Vergleich minus WPuQ."
+  },
+  {
+    "comparison": "h0_kwh Monatsanteil 11",
+    "source": "Mappe / lokale Monate",
+    "result": 8.144742408668062,
+    "reference": 7.610193650515617,
+    "deviation": 0.5345487581524448,
+    "interpretation": "Prozentpunkte, Vergleich minus WPuQ."
+  },
+  {
+    "comparison": "h0_kwh Monatsanteil 12",
+    "source": "Mappe / lokale Monate",
+    "result": 8.631570948763603,
+    "reference": 8.834529996774684,
+    "deviation": -0.20295904801108122,
+    "interpretation": "Prozentpunkte, Vergleich minus WPuQ."
+  },
+  {
+    "comparison": "PV Jahresertrag bei 1 kWp",
+    "source": "DWD-Modell / PVGIS-Stundenreferenz der Mappe",
+    "result": 1084.5026828699947,
+    "reference": 1166.38523729824,
+    "deviation": -81.8825544282454,
+    "interpretation": "kWh/kWp; identische 35°/Südausrichtung. Zwei Modellketten, keine unabhängige Anlagenmessung."
+  },
+  {
+    "comparison": "PV Monatsenergie 01",
+    "source": "DWD / PVGIS, 1 kWp, 35°, Süd",
+    "result": 24.720985207756872,
+    "reference": 34.084734976949996,
+    "deviation": -9.363749769193127,
+    "interpretation": "kWh/kWp; Wetterdatenbasis, Umrechnung und zeitliche Auflösung unterscheiden sich."
+  },
+  {
+    "comparison": "PV Monatsenergie 02",
+    "source": "DWD / PVGIS, 1 kWp, 35°, Süd",
+    "result": 50.09047645479065,
+    "reference": 61.3687747552,
+    "deviation": -11.278298300409352,
+    "interpretation": "kWh/kWp; Wetterdatenbasis, Umrechnung und zeitliche Auflösung unterscheiden sich."
+  },
+  {
+    "comparison": "PV Monatsenergie 03",
+    "source": "DWD / PVGIS, 1 kWp, 35°, Süd",
+    "result": 118.67330981515279,
+    "reference": 129.17182855409,
+    "deviation": -10.498518738937207,
+    "interpretation": "kWh/kWp; Wetterdatenbasis, Umrechnung und zeitliche Auflösung unterscheiden sich."
+  },
+  {
+    "comparison": "PV Monatsenergie 04",
+    "source": "DWD / PVGIS, 1 kWp, 35°, Süd",
+    "result": 135.30178618718793,
+    "reference": 135.76993220049,
+    "deviation": -0.4681460133020685,
+    "interpretation": "kWh/kWp; Wetterdatenbasis, Umrechnung und zeitliche Auflösung unterscheiden sich."
+  },
+  {
+    "comparison": "PV Monatsenergie 05",
+    "source": "DWD / PVGIS, 1 kWp, 35°, Süd",
+    "result": 150.42791703013694,
+    "reference": 148.63787864394,
+    "deviation": 1.7900383861969464,
+    "interpretation": "kWh/kWp; Wetterdatenbasis, Umrechnung und zeitliche Auflösung unterscheiden sich."
+  },
+  {
+    "comparison": "PV Monatsenergie 06",
+    "source": "DWD / PVGIS, 1 kWp, 35°, Süd",
+    "result": 149.30184405527456,
+    "reference": 151.34996250845,
+    "deviation": -2.0481184531754573,
+    "interpretation": "kWh/kWp; Wetterdatenbasis, Umrechnung und zeitliche Auflösung unterscheiden sich."
+  },
+  {
+    "comparison": "PV Monatsenergie 07",
+    "source": "DWD / PVGIS, 1 kWp, 35°, Süd",
+    "result": 130.853014484486,
+    "reference": 132.60688460548,
+    "deviation": -1.7538701209939973,
+    "interpretation": "kWh/kWp; Wetterdatenbasis, Umrechnung und zeitliche Auflösung unterscheiden sich."
+  },
+  {
+    "comparison": "PV Monatsenergie 08",
+    "source": "DWD / PVGIS, 1 kWp, 35°, Süd",
+    "result": 133.36031570272053,
+    "reference": 141.2367815592,
+    "deviation": -7.876465856479471,
+    "interpretation": "kWh/kWp; Wetterdatenbasis, Umrechnung und zeitliche Auflösung unterscheiden sich."
+  },
+  {
+    "comparison": "PV Monatsenergie 09",
+    "source": "DWD / PVGIS, 1 kWp, 35°, Süd",
+    "result": 89.76406807184088,
+    "reference": 96.5745303437,
+    "deviation": -6.810462271859125,
+    "interpretation": "kWh/kWp; Wetterdatenbasis, Umrechnung und zeitliche Auflösung unterscheiden sich."
+  },
+  {
+    "comparison": "PV Monatsenergie 10",
+    "source": "DWD / PVGIS, 1 kWp, 35°, Süd",
+    "result": 40.016896117453655,
+    "reference": 46.4442470088,
+    "deviation": -6.427350891346345,
+    "interpretation": "kWh/kWp; Wetterdatenbasis, Umrechnung und zeitliche Auflösung unterscheiden sich."
+  },
+  {
+    "comparison": "PV Monatsenergie 11",
+    "source": "DWD / PVGIS, 1 kWp, 35°, Süd",
+    "result": 34.31058785980476,
+    "reference": 51.47414686389,
+    "deviation": -17.163559004085236,
+    "interpretation": "kWh/kWp; Wetterdatenbasis, Umrechnung und zeitliche Auflösung unterscheiden sich."
+  },
+  {
+    "comparison": "PV Monatsenergie 12",
+    "source": "DWD / PVGIS, 1 kWp, 35°, Süd",
+    "result": 27.681481883389047,
+    "reference": 37.66553527805,
+    "deviation": -9.984053394660956,
+    "interpretation": "kWh/kWp; Wetterdatenbasis, Umrechnung und zeitliche Auflösung unterscheiden sich."
+  },
+  {
+    "comparison": "p25_share Viertelstunden-MAE Anteil/a",
+    "source": "Normierter Modellnetzbezug / BDEW",
+    "result": 2.167158526234232e-05,
+    "reference": 0,
+    "deviation": null,
+    "interpretation": "PV-Fall bzw. PV+Batterie vor WP/EV; Gruppenprofil mit unbekanntem Anlagenmix ist kein Sollprofil des Einzelhauses."
+  },
+  {
+    "comparison": "p25_share Tages-MAE Anteil/a",
+    "source": "Normierter Modellnetzbezug / BDEW",
+    "result": 0.000874614643798133,
+    "reference": 0,
+    "deviation": null,
+    "interpretation": "Vergleich der Form, nicht der absoluten Jahresenergie."
+  },
+  {
+    "comparison": "p25_share Monatsanteil 01",
+    "source": "Modell / BDEW",
+    "result": 9.38197736459646,
+    "reference": 14.499852010474537,
+    "deviation": -5.117874645878077,
+    "interpretation": "Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe."
+  },
+  {
+    "comparison": "p25_share Monatsanteil 02",
+    "source": "Modell / BDEW",
+    "result": 11.076674608635301,
+    "reference": 10.55454079406414,
+    "deviation": 0.5221338145711609,
+    "interpretation": "Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe."
+  },
+  {
+    "comparison": "p25_share Monatsanteil 03",
+    "source": "Modell / BDEW",
+    "result": 9.472822263864536,
+    "reference": 9.472432459635334,
+    "deviation": 0.00038980422920253943,
+    "interpretation": "Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe."
+  },
+  {
+    "comparison": "p25_share Monatsanteil 04",
+    "source": "Modell / BDEW",
+    "result": 6.2034953477107,
+    "reference": 7.175267274445132,
+    "deviation": -0.9717719267344318,
+    "interpretation": "Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe."
+  },
+  {
+    "comparison": "p25_share Monatsanteil 05",
+    "source": "Modell / BDEW",
+    "result": 5.103689478966819,
+    "reference": 4.5030163865487305,
+    "deviation": 0.6006730924180887,
+    "interpretation": "Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe."
+  },
+  {
+    "comparison": "p25_share Monatsanteil 06",
+    "source": "Modell / BDEW",
+    "result": 4.362621612086491,
+    "reference": 4.031621464135446,
+    "deviation": 0.3310001479510447,
+    "interpretation": "Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe."
+  },
+  {
+    "comparison": "p25_share Monatsanteil 07",
+    "source": "Modell / BDEW",
+    "result": 6.362014141685207,
+    "reference": 4.191505613144183,
+    "deviation": 2.170508528541024,
+    "interpretation": "Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe."
+  },
+  {
+    "comparison": "p25_share Monatsanteil 08",
+    "source": "Modell / BDEW",
+    "result": 7.138952187089939,
+    "reference": 4.684163213923582,
+    "deviation": 2.454788973166357,
+    "interpretation": "Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe."
+  },
+  {
+    "comparison": "p25_share Monatsanteil 09",
+    "source": "Modell / BDEW",
+    "result": 7.8603916063559875,
+    "reference": 5.332877059588898,
+    "deviation": 2.5275145467670894,
+    "interpretation": "Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe."
+  },
+  {
+    "comparison": "p25_share Monatsanteil 10",
+    "source": "Modell / BDEW",
+    "result": 10.08125078256362,
+    "reference": 7.865883759904153,
+    "deviation": 2.215367022659467,
+    "interpretation": "Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe."
+  },
+  {
+    "comparison": "p25_share Monatsanteil 11",
+    "source": "Modell / BDEW",
+    "result": 10.154721586305085,
+    "reference": 11.523699056138026,
+    "deviation": -1.3689774698329416,
+    "interpretation": "Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe."
+  },
+  {
+    "comparison": "p25_share Monatsanteil 12",
+    "source": "Modell / BDEW",
+    "result": 12.801389020139844,
+    "reference": 16.165140907997838,
+    "deviation": -3.363751887857994,
+    "interpretation": "Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe."
+  },
+  {
+    "comparison": "s25_share Viertelstunden-MAE Anteil/a",
+    "source": "Normierter Modellnetzbezug / BDEW",
+    "result": 3.920420347906397e-05,
+    "reference": 0,
+    "deviation": null,
+    "interpretation": "PV-Fall bzw. PV+Batterie vor WP/EV; Gruppenprofil mit unbekanntem Anlagenmix ist kein Sollprofil des Einzelhauses."
+  },
+  {
+    "comparison": "s25_share Tages-MAE Anteil/a",
+    "source": "Normierter Modellnetzbezug / BDEW",
+    "result": 0.0026847033532574178,
+    "reference": 0,
+    "deviation": null,
+    "interpretation": "Vergleich der Form, nicht der absoluten Jahresenergie."
+  },
+  {
+    "comparison": "s25_share Monatsanteil 01",
+    "source": "Modell / BDEW",
+    "result": 19.918463114572013,
+    "reference": 20.721438657245454,
+    "deviation": -0.8029755426734404,
+    "interpretation": "Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe."
+  },
+  {
+    "comparison": "s25_share Monatsanteil 02",
+    "source": "Modell / BDEW",
+    "result": 15.492781536651284,
+    "reference": 12.408853977417072,
+    "deviation": 3.083927559234212,
+    "interpretation": "Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe."
+  },
+  {
+    "comparison": "s25_share Monatsanteil 03",
+    "source": "Modell / BDEW",
+    "result": 1.785484193852389,
+    "reference": 7.844804869895842,
+    "deviation": -6.059320676043454,
+    "interpretation": "Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe."
+  },
+  {
+    "comparison": "s25_share Monatsanteil 04",
+    "source": "Modell / BDEW",
+    "result": 1.0351512472617113,
+    "reference": 4.248629095419792,
+    "deviation": -3.213477848158081,
+    "interpretation": "Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe."
+  },
+  {
+    "comparison": "s25_share Monatsanteil 05",
+    "source": "Modell / BDEW",
+    "result": 0.0,
+    "reference": 1.4653639737568718,
+    "deviation": -1.4653639737568718,
+    "interpretation": "Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe."
+  },
+  {
+    "comparison": "s25_share Monatsanteil 06",
+    "source": "Modell / BDEW",
+    "result": 0.0,
+    "reference": 1.0681252677742403,
+    "deviation": -1.0681252677742403,
+    "interpretation": "Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe."
+  },
+  {
+    "comparison": "s25_share Monatsanteil 07",
+    "source": "Modell / BDEW",
+    "result": 0.0,
+    "reference": 1.3832612945125178,
+    "deviation": -1.3832612945125178,
+    "interpretation": "Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe."
+  },
+  {
+    "comparison": "s25_share Monatsanteil 08",
+    "source": "Modell / BDEW",
+    "result": 0.06208568929697154,
+    "reference": 1.8669106746797022,
+    "deviation": -1.8048249853827307,
+    "interpretation": "Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe."
+  },
+  {
+    "comparison": "s25_share Monatsanteil 09",
+    "source": "Modell / BDEW",
+    "result": 3.2176402143070755,
+    "reference": 2.189371103059869,
+    "deviation": 1.0282691112472064,
+    "interpretation": "Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe."
+  },
+  {
+    "comparison": "s25_share Monatsanteil 10",
+    "source": "Modell / BDEW",
+    "result": 12.457643444014444,
+    "reference": 7.0266189313845855,
+    "deviation": 5.431024512629858,
+    "interpretation": "Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe."
+  },
+  {
+    "comparison": "s25_share Monatsanteil 11",
+    "source": "Modell / BDEW",
+    "result": 17.40677551660903,
+    "reference": 15.047938459821639,
+    "deviation": 2.358837056787392,
+    "interpretation": "Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe."
+  },
+  {
+    "comparison": "s25_share Monatsanteil 12",
+    "source": "Modell / BDEW",
+    "result": 28.623975043435085,
+    "reference": 24.72868369502857,
+    "deviation": 3.895291348406513,
+    "interpretation": "Prozentpunkte; Einzelfall gegenüber repräsentativer Gruppe."
+  },
+  {
+    "comparison": "Batterie nutzbare kWh",
+    "result": 7.5,
+    "reference": 7,
+    "deviation": 0.5,
+    "source": "https://solar.htw-berlin.de/studien/stromspeicher-inspektion-2026/",
+    "interpretation": "A1-Referenz des Datenlogbuchs; konstante Kapazität ohne Alterung."
+  },
+  {
+    "comparison": "Batterie Entladegrenze kW",
+    "result": 4.6,
+    "reference": 4.6,
+    "deviation": 0.0,
+    "source": "https://solar.htw-berlin.de/studien/stromspeicher-inspektion-2026/",
+    "interpretation": "Ladegrenze symmetrisch modelliert; kein lastabhängiges Wechselrichtermodell."
+  },
+  {
+    "comparison": "Batterie AC-Rundlaufwirkungsgrad",
+    "result": 0.8999999999999999,
+    "reference": 0.9,
+    "deviation": -1.1102230246251565e-16,
+    "source": "Datenlogbuch / Modellannahme",
+    "interpretation": "Separat vom HTW-SPI A1 = 93,2 % (5-kW-Referenz). SPI bewertet das Gesamtsystem und ist kein Rundlaufwirkungsgrad."
+  },
+  {
+    "comparison": "EV Zählerenergie kWh/a",
+    "result": 1630.0,
+    "reference": 1630,
+    "deviation": 0.0,
+    "source": "https://www.adac.de/rund-ums-fahrzeug/autokatalog/marken-modelle/vw/vw-id-3/",
+    "interpretation": "16,3 kWh/100 km enthalten Ladeaufwand. Keine erneute Verlustaufschlagung."
+  },
+  {
+    "comparison": "EV Strecke km/Tag",
+    "result": 27.397260273972602,
+    "reference": 26.2,
+    "deviation": 1.1972602739726028,
+    "source": "https://www.bmv.de/SharedDocs/DE/Anlage/G/mid-2023-ergebnisbericht.pdf?__blob=publicationFile#page=89",
+    "interpretation": "MiD 2023 mittlere tägliche Fahrleistung pro Auto; stichtagsbezogen, nicht gleich geschätzter Jahresfahrleistung. Ladezeiten sind Modellannahme."
+  },
+  {
+    "comparison": "AP4_3_waermepumpe Erzeugerarbeitszahl",
+    "result": 3.6925877724782024,
+    "reference": 3.4,
+    "deviation": 0.29258777247820245,
+    "source": "https://www.ise.fraunhofer.de/de/forschungsprojekte/wp-qs-im-bestand.html",
+    "interpretation": "Feld 2024: Luft/Wasser 2,6–4,9. Vergleich vor Speicherverlusten, einschließlich Heizstab. COP als effektive Erzeugerkennlinie angenommen; Abtauung/Standby nur pauschal in Kennlinie, keine vollständige Feldvalidierung."
+  },
+  {
+    "comparison": "AP4_4_elektrofahrzeug Erzeugerarbeitszahl",
+    "result": 3.6925877724782024,
+    "reference": 3.4,
+    "deviation": 0.29258777247820245,
+    "source": "https://www.ise.fraunhofer.de/de/forschungsprojekte/wp-qs-im-bestand.html",
+    "interpretation": "Feld 2024: Luft/Wasser 2,6–4,9. Vergleich vor Speicherverlusten, einschließlich Heizstab. COP als effektive Erzeugerkennlinie angenommen; Abtauung/Standby nur pauschal in Kennlinie, keine vollständige Feldvalidierung."
+  },
+  {
+    "comparison": "AP4_5_heizstab Erzeugerarbeitszahl",
+    "result": 3.444751132142493,
+    "reference": 3.4,
+    "deviation": 0.044751132142493155,
+    "source": "https://www.ise.fraunhofer.de/de/forschungsprojekte/wp-qs-im-bestand.html",
+    "interpretation": "Feld 2024: Luft/Wasser 2,6–4,9. Vergleich vor Speicherverlusten, einschließlich Heizstab. COP als effektive Erzeugerkennlinie angenommen; Abtauung/Standby nur pauschal in Kennlinie, keine vollständige Feldvalidierung."
+  }
+]

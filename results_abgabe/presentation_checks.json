@@ -1,0 +1,18 @@
+{
+  "index_links_checked": true,
+  "short_plots": [
+    {
+      "period": "jahr",
+      "six_panels": true,
+      "one_line_each": true,
+      "identical_axes": true
+    },
+    {
+      "period": "sommer",
+      "six_panels": true,
+      "one_line_each": true,
+      "identical_axes": true
+    }
+  ],
+  "ap3_unchanged": true
+}

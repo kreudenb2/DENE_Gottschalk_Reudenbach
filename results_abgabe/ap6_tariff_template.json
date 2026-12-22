@@ -1,0 +1,13 @@
+{
+  "scenario": null,
+  "metering_concept": null,
+  "section_14a_module": null,
+  "import_energy_eur_kwh": null,
+  "export_eur_kwh_by_scenario": {},
+  "network_energy_eur_kwh": null,
+  "base_eur_year": null,
+  "discount_eur_year": null,
+  "metering_eur_year": null,
+  "tax_rate": null,
+  "network_reference": "RheinNetz statt nationaler AP1-Komponente"
+}

@@ -1,0 +1,79 @@
+[
+  {
+    "excel_row": 58,
+    "values": [
+      "WPuQ-Zuordnung für die Dokumentation",
+      null,
+      null,
+      null,
+      null,
+      null
+    ]
+  },
+  {
+    "excel_row": 59,
+    "values": [
+      "Schritt",
+      "Bezugsstand",
+      "Umsetzung",
+      null,
+      "Prüfung",
+      "Quelle"
+    ]
+  },
+  {
+    "excel_row": 60,
+    "values": [
+      "Auswahl des Messjahres",
+      "WPuQ Version 2.0",
+      "Veröffentlicht wurden Messungen 2018–2020. Verwendet wird das jüngste Messjahr 2020 aus dem Zenodo-Archiv.",
+      null,
+      "2020_data_15min.hdf5. SFH20 / HOUSEHOLD, 35.136 Viertelstunden in UTC.",
+      "Quelle öffnen"
+    ]
+  },
+  {
+    "excel_row": 61,
+    "values": [
+      "Gruppierung",
+      "Ortszeit Europe/Berlin",
+      "Vollständige Tage nach Monat und Tagtyp gruppieren. Feiertage des jeweiligen Kalenders berücksichtigen.",
+      null,
+      "Der örtliche 01.01.2020 ist am Archivrand unvollständig und bleibt bei der Zuordnung außen vor.",
+      "Quelle öffnen"
+    ]
+  },
+  {
+    "excel_row": 62,
+    "values": [
+      "Zuordnung im Kalender",
+      "Position in der Gruppe",
+      "Der relative Platz des Modelltags bestimmt den Messtag. Je Gruppe wird floor((j + 0,5) × n_Quelle / n_Ziel) verwendet, mit j ab 0.",
+      null,
+      "Der 29.02.2020 bleibt als möglicher Quelltag in seiner Gruppe. Beispiel: 22.02.2025 nutzt den 29.02.2020.",
+      "Quelle öffnen"
+    ]
+  },
+  {
+    "excel_row": 63,
+    "values": [
+      "Zeitumstellung",
+      "Gleiche Anzahl Intervalle",
+      "Weicht die Tageslänge ab, wird der zeitlich nächste passende Messtag derselben Gruppe verwendet.",
+      null,
+      "19.10.2025 nutzt 31.10.2020. 26.10.2025 nutzt wegen der wiederholten Stunde 25.10.2020.",
+      "Quelle öffnen"
+    ]
+  },
+  {
+    "excel_row": 64,
+    "values": [
+      "Skalierung",
+      "3.800 kWh/a",
+      "Alle zugeordneten Viertelstunden werden mit einem gemeinsamen Faktor auf die Zieljahresenergie skaliert.",
+      null,
+      "Faktor 0,96238306. Der konkrete Messtag bleibt je Modelltag in den Tageswerten erhalten.",
+      "Quelle öffnen"
+    ]
+  }
+]

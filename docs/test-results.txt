@@ -1,0 +1,47 @@
+test_plain_http_rejected (test_models.GraphSafety) ... ok
+test_redirect_strips_bearer (test_models.GraphSafety) ... ok
+test_token_never_sent_to_other_host (test_models.GraphSafety) ... ok
+test_bad_period (test_models.Models) ... ok
+test_battery_roundtrip_and_limits (test_models.Models) ... ok
+test_capacity_saturation (test_models.Models) ... ok
+test_dst_counts_and_spacing (test_models.Models) ... ok
+test_ev_midnight_charging (test_models.Models) ... ok
+test_ev_reproducible_complete_and_no_double_loss (test_models.Models) ... ok
+test_ev_unfinished_year_rejected (test_models.Models) ... ok
+test_explicit_fold_offsets (test_models.Models) ... ok
+test_heater_shared_heat_balance (test_models.Models) ... ok
+test_hp_impossible_target (test_models.Models) ... ok
+test_hp_power_limit (test_models.Models) ... ok
+test_hp_scaling_and_dhw_dst (test_models.Models) ... ok
+test_hp_scaling_with_initial_heat (test_models.Models) ... ok
+test_impossible_ev_is_rejected (test_models.Models) ... ok
+test_invalid_parameters (test_models.Models) ... ok
+test_json_is_standard_no_nan (test_models.Models) ... ok
+test_kwh_to_kw (test_models.Models) ... ok
+test_local_period_date_inclusive (test_models.Models) ... ok
+test_missing_tariff_decisions (test_models.Models) ... ok
+test_no_graph_config (test_models.Models) ... ok
+test_snapshot_rejects_wrong_filetype (test_models.Models) ... ok
+test_spot_units_and_negative_prices (test_models.Models) ... ok
+test_state_crosses_midnight (test_models.Models) ... ok
+test_thermal_capacity (test_models.Models) ... ok
+test_thermal_state_not_daily_sum (test_models.Models) ... ok
+test_typo_rejected (test_models.Models) ... ok
+test_validator_detects_injected_energy (test_models.Models) ... ok
+test_zero_capacity_equivalent_pv (test_models.Models) ... ok
+test_duplicate_interval_stops (test_workbook.Workbook) ... ok
+test_mapping_preserved (test_workbook.Workbook) ... ok
+test_missing_interval_stops (test_workbook.Workbook) ... ok
+test_missing_price_not_zero (test_workbook.Workbook) ... ok
+test_missing_temperature_is_error (test_workbook.Workbook) ... ok
+test_note_not_used_as_quality_flag (test_workbook.Workbook) ... ok
+test_radiation_gap_outside_flag (test_workbook.Workbook) ... ok
+test_real_workbook_all_checks (test_workbook.Workbook) ... ok
+test_snapshot_hash (test_workbook.Workbook) ... ok
+test_source_unchanged (test_workbook.Workbook) ... ok
+test_wrong_daily_sum (test_workbook.Workbook) ... ok
+
+----------------------------------------------------------------------
+Ran 42 tests in 5.571s
+
+OK

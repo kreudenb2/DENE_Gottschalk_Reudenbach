@@ -1,0 +1,22 @@
+DeNe: Drei eigenständige Matplotlib-Skripte
+
+Start im Terminal:
+cd /Users/karlreudenbach/DENE
+source .venv/bin/activate
+python netzentgelte.py
+python merit_order.py
+python verbraucherpreise.py
+
+Die Eingabedaten stehen jeweils oben im Skript und stammen aus den im Auftrag
+angegebenen Werten von Datenbasis_MK_KI(3).xlsx. Es gibt keinen Excel-Import;
+Änderungen an der Arbeitsmappe werden nicht automatisch übernommen.
+Die Excel-Datei wird von den Skripten weder geöffnet noch verändert.
+
+Jedes Skript enthält die Abschnitte Eingabedaten, Berechnung und Grafik.
+Es speichert eine gleichnamige PNG-Datei neben dem Skript.
+netzentgelte (2).py bleibt als Einstieg zum bisherigen Dateinamen erhalten.
+
+Auf einem neuen Rechner:
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt

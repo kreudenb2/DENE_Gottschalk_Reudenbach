@@ -1,0 +1,47 @@
+# Abgabe AP2–AP4, AP5-Vorbereitung
+
+[Doku-Übergabe](doku_uebergabe.md)
+
+- [data_checks.md](data_checks.md)
+- [technical_report.md](technical_report.md)
+- [scenario_metrics.csv](scenario_metrics.csv)
+- [component_evidence.md](component_evidence.md)
+- [heater_operating_cases.csv](heater_operating_cases.csv)
+- [all_checks.json](all_checks.json)
+- [ap5_inputs.csv](ap5_inputs.csv)
+- [ap5_ev_sessions.csv](ap5_ev_sessions.csv)
+- [ap5_flexibility.json](ap5_flexibility.json)
+- [run_manifest.json](run_manifest.json)
+- [Haushaltslast im Vergleich mit H25 und H0; 365 Tageswerte.](figures/ap3_jahr.svg)
+- [Haushaltslast im Vergleich mit H25 und H0; 2025-12-04.](figures/ap3_winter.svg) Ortszeit Europe/Berlin; MEZ (UTC+01:00).
+- [Haushaltslast im Vergleich mit H25 und H0; 2025-07-22.](figures/ap3_sommer.svg) Ortszeit Europe/Berlin; MESZ (UTC+02:00).
+- [Sechs kumulative Stufen; 2025, kWh/Tag.](figures/ap4_jahr_detail.svg)
+- [Netzbezug der sechs Stufen bei identischen Achsen.](figures/ap4_jahr_kurz.svg)
+- [Sechs kumulative Stufen; 22.07.2025, kW je Viertelstunde; Batterie-SoC und Temperatur separat.](figures/ap4_sommer_detail.svg)
+- [Netzbezug der sechs Stufen bei identischen Achsen.](figures/ap4_sommer_kurz.svg) Ortszeit Europe/Berlin; EV- und Netzbezugsspitze am 22.07. um 18:00 Uhr MESZ.
+- [AP3_referenz/quarter.csv](AP3_referenz/quarter.csv)
+- [AP3_referenz/daily.csv](AP3_referenz/daily.csv)
+- [AP3_referenz/balance_checks.md](AP3_referenz/balance_checks.md)
+- [AP4_1_pv/quarter.csv](AP4_1_pv/quarter.csv)
+- [AP4_1_pv/daily.csv](AP4_1_pv/daily.csv)
+- [AP4_1_pv/balance_checks.md](AP4_1_pv/balance_checks.md)
+- [AP4_2_batterie/quarter.csv](AP4_2_batterie/quarter.csv)
+- [AP4_2_batterie/daily.csv](AP4_2_batterie/daily.csv)
+- [AP4_2_batterie/balance_checks.md](AP4_2_batterie/balance_checks.md)
+- [AP4_3_waermepumpe/quarter.csv](AP4_3_waermepumpe/quarter.csv)
+- [AP4_3_waermepumpe/daily.csv](AP4_3_waermepumpe/daily.csv)
+- [AP4_3_waermepumpe/balance_checks.md](AP4_3_waermepumpe/balance_checks.md)
+- [AP4_4_elektrofahrzeug/quarter.csv](AP4_4_elektrofahrzeug/quarter.csv)
+- [AP4_4_elektrofahrzeug/daily.csv](AP4_4_elektrofahrzeug/daily.csv)
+- [AP4_4_elektrofahrzeug/balance_checks.md](AP4_4_elektrofahrzeug/balance_checks.md)
+- [AP4_5_heizstab/quarter.csv](AP4_5_heizstab/quarter.csv)
+- [AP4_5_heizstab/daily.csv](AP4_5_heizstab/daily.csv)
+- [AP4_5_heizstab/balance_checks.md](AP4_5_heizstab/balance_checks.md)
+
+- [Betroffene Tests](affected_tests.txt)
+- [Laufprotokoll](execution.log)
+- [Plot-Bereinigung](plot_cleanup.json)
+
+- [Ortszeit-Prüfung](local_plot_checks.json)
+- [Altplot-Sichtung und Bereinigung](legacy_plot_review.json)
+- [Möglicher Altcode](../docs/altcode_sichtung.md)

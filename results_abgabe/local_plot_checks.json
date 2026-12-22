@@ -1,0 +1,11 @@
+{
+  "source": "existing CSVs; no simulation",
+  "timezone": "Europe/Berlin",
+  "ev_peak_local": "2025-07-22 18:00:00+02:00",
+  "ev_peak_kw": 11.0,
+  "grid_peak_local": "2025-07-22 18:00:00+02:00",
+  "grid_peak_kw": 5.45790911544,
+  "short_plot_one_line_each": true,
+  "identical_axes": true,
+  "ap3_summer_and_winter_axis_checked": true
+}
