@@ -1,4 +1,4 @@
-"""Einstieg: python -m dene jahr | python -m dene ansicht --von JJJJ-MM-TT --bis JJJJ-MM-TT"""
+"""Einstieg: python -m dene jahr | ansicht --von JJJJ-MM-TT --bis JJJJ-MM-TT | ap5 [Optionen]"""
 import argparse
 from pathlib import Path
 import sys
@@ -68,10 +68,10 @@ def jahr():
     print(f"Fertig: {len(checks.rows)} Daten- und {len(balance)} Bilanzprüfungen bestanden.")
 
 
-def lade_ergebnisse():
-    """Gespeicherte Viertelstunden aller Stufen lesen."""
+def lade_ergebnisse(stufen=STAGES):
+    """Gespeicherte Viertelstunden der gewählten Stufen lesen."""
     results = {}
-    for stage in STAGES:
+    for stage in stufen:
         path = ERGEBNISSE/"ap4"/stage/"quarter.csv"
         if not path.is_file():
             raise ValueError(f"{path.relative_to(PROJEKT)} fehlt; zuerst python -m dene jahr ausführen")
@@ -91,16 +91,107 @@ def ansicht(von, bis):
     print(f"Gespeichert: {path.relative_to(PROJEKT)}.svg und .png")
 
 
+AP5_SPALTEN = ["local_time", "spot_eur_mwh", "temperature_c", "pv_kwh", "household_kwh", "hp_kwh", "rod_kwh", "ev_kwh", "load_kwh",
+               "grid_import_kwh", "grid_export_kwh", "battery_charge_kwh", "battery_grid_charge_kwh", "battery_discharge_kwh",
+               "battery_end_kwh", "space_heat_kwh", "room_end_k", "ev_soc_end_kwh"]
+WOCHENNAMEN = {"sommer": "Sommer", "winter": "Winter", "uebergang": "Übergang"}
+
+
+def ap5_eingabe(args, config):
+    """Kommandozeile in Zeiträume und Optionen übersetzen; Fehler mit erlaubtem Bereich melden."""
+    from .flexibilitaet import WOCHEN, standard_optionen, pruefe_optionen, pruefe_zeitraum
+    def zahl(text, name, bereich):
+        try:
+            return float(text.replace(",", "."))
+        except ValueError:
+            raise ValueError(f"{name}: '{text}' ist keine Zahl; erlaubt: {bereich}") from None
+    def schalter(text, name):
+        if text not in ("an", "aus"):
+            raise ValueError(f"{name}: '{text}' ist unzulässig; erlaubt: an, aus")
+        return text == "an"
+    def datum(text, name):
+        try:
+            return pd.to_datetime(text, format="%Y-%m-%d")
+        except ValueError:
+            raise ValueError(f"{name}: '{text}' ist kein Datum; erlaubt: JJJJ-MM-TT innerhalb von 2025") from None
+    o = standard_optionen(config)
+    if args.ev is not None: o["ev"] = args.ev
+    if (args.ev_start is not None or args.ev_leistung is not None) and o["ev"] != "manuell":
+        raise ValueError("--ev-start und --ev-leistung gelten nur zusammen mit --ev manuell")
+    if args.ev_start is not None:
+        stunde, _, minute = args.ev_start.partition(":")
+        o["ev_start_h"] = zahl(stunde, "--ev-start", "18:00 bis vor 07:00 Uhr")+zahl(minute or "0", "--ev-start", "18:00 bis vor 07:00 Uhr")/60
+    if args.ev_leistung is not None:
+        o["ev_leistung_kw"] = zahl(args.ev_leistung, "--ev-leistung", f"über 0 bis {config['ev']['charge_kw']:g} kW")
+    if args.netzladen is not None: o["netzladen"] = schalter(args.netzladen, "--netzladen")
+    if args.temperaturband is not None: o["band_k"] = zahl(args.temperaturband, "--temperaturband", "0 bis 2,2 K")
+    if args.heizstab is not None: o["heizstab"] = schalter(args.heizstab, "--heizstab")
+    pruefe_optionen(o, config)
+    if args.woche is not None and (args.von or args.bis) or bool(args.von) != bool(args.bis):
+        raise ValueError("Entweder --woche oder --von zusammen mit --bis angeben")
+    if args.von:
+        a, b = datum(args.von, "--von"), datum(args.bis, "--bis")
+        pruefe_zeitraum(a, b)
+        return {f"{a:%Y-%m-%d}_{b:%Y-%m-%d}": (a, b)}, o
+    if args.woche is not None and args.woche not in WOCHEN:
+        raise ValueError(f"--woche: '{args.woche}' ist unzulässig; erlaubt: {', '.join(WOCHEN)}")
+    namen = [args.woche] if args.woche else list(WOCHEN)
+    return {n: (pd.Timestamp(WOCHEN[n]), pd.Timestamp(WOCHEN[n])+pd.Timedelta(days=7)) for n in namen}, o
+
+
+def ap5(args):
+    """AP5 rechnen. Nur der Lauf ohne Angaben schreibt nach ergebnisse/ap5 und grafiken."""
+    from . import flexibilitaet as flex
+    from .plotting import ap5_woche, ap5_vergleich, komma
+    config = load_config()
+    zeitraeume, optionen = ap5_eingabe(args, config)
+    standard = all(v is None for k, v in vars(args).items() if k != "befehl")
+    ap4 = lade_ergebnisse([flex.STUFE])[flex.STUFE]
+    print("AP5: Mappe lesen …", flush=True)
+    jahr_daten = flex.lade_jahr(import_workbook(MAPPE).quarter, config)
+    ziel = ordner("ap5" if standard else "ansichten/ap5")
+    tabellen, naechte, pruefungen = {}, [], []
+    for name, (von, bis) in zeitraeume.items():
+        z = flex.zeitraum(jahr_daten, config, von, bis, ap4)
+        e = flex.rechne_zeitraum(z, optionen)
+        tabellen[name] = e["tabelle"]
+        naechte += [{"woche": name, "fall": fall, **zeile} for fall, p in e["ev_naechte"].items() for zeile in p]
+        pruefungen += [{"woche": name, **zeile} for zeile in e["pruefungen"]]
+        reihen = pd.concat({fall: r.reindex(columns=AP5_SPALTEN) for fall, r in e["reihen"].items()}, names=["fall", "utc"])
+        csv(reihen, ziel/f"fahrplaene_{name}.csv", float_format="%.6g")
+        bild = ordner("grafiken")/f"ap5_{name}woche".replace("uebergangwoche", "uebergangswoche") if standard else ziel/f"woche_{name}"
+        ap5_woche(e["reihen"]["AP4"], e["reihen"]["Alles zusammen"], bild, config["battery"]["capacity_kwh"])
+        print(f"\n{WOCHENNAMEN.get(name, name)}: {von:%d.%m.%Y} bis {bis:%d.%m.%Y}, jeweils {config['ev']['departure_hour']:g} Uhr\n")
+        print(e["tabelle"].T.to_string(float_format=lambda x: komma(x, 2)))
+    csv(pd.concat(tabellen, names=["Woche"]), ziel/"kennzahlen.csv", float_format="%.6g")
+    csv(pd.DataFrame(naechte), ziel/"ev_naechte.csv", False, float_format="%.6g")
+    csv(pd.DataFrame(pruefungen), ziel/"bilanzpruefung.csv", False)
+    if standard:
+        ap5_vergleich({WOCHENNAMEN[n]: tabellen[n] for n in ("sommer", "winter")}, ordner("grafiken")/"ap5_vergleich")
+    print(f"\nFertig: {len(pruefungen)} Prüfungen bestanden. Ergebnisse in {ziel.relative_to(PROJEKT).as_posix()}")
+
+
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="python -m dene", description="DeNe: Stromflüsse eines Einfamilienhauses, AP2 bis AP4")
+    parser = argparse.ArgumentParser(prog="python -m dene", description="DeNe: Stromflüsse eines Einfamilienhauses, AP2 bis AP5")
     commands = parser.add_subparsers(dest="befehl", required=True)
     commands.add_parser("jahr", help="Jahreslauf AP2 bis AP4 rechnen")
     view = commands.add_parser("ansicht", help="Sechs Stufen für einen Zeitraum zeichnen, ohne Neurechnung")
     view.add_argument("--von", required=True, help="Startdatum oder Ortszeit, z. B. 2025-07-21")
     view.add_argument("--bis", required=True, help="Enddatum inklusive, z. B. 2025-07-27")
+    flex = commands.add_parser("ap5", help="Flexibilität rechnen; ohne Angaben alle drei Beispielwochen")
+    flex.add_argument("--woche", help="sommer, winter oder uebergang")
+    flex.add_argument("--von", help="Starttag, Beginn 07:00 Uhr, z. B. 2025-07-21")
+    flex.add_argument("--bis", help="Endtag, Ende 07:00 Uhr, z. B. 2025-07-28; höchstens 14 Tage")
+    flex.add_argument("--ev", help="sofort, manuell oder intelligent")
+    flex.add_argument("--ev-start", help="nur manuell: Ladebeginn, 18:00 bis vor 07:00 Uhr")
+    flex.add_argument("--ev-leistung", help="nur manuell: Ladeleistung in kW, höchstens EV_LADELEISTUNG_KW")
+    flex.add_argument("--netzladen", help="an oder aus")
+    flex.add_argument("--temperaturband", help="Vorheizen über 20 °C, 0 bis 2,2 K")
+    flex.add_argument("--heizstab", help="an oder aus")
     args = parser.parse_args(argv)
     try:
-        jahr() if args.befehl == "jahr" else ansicht(args.von, args.bis)
+        if args.befehl == "ap5": ap5(args)
+        else: jahr() if args.befehl == "jahr" else ansicht(args.von, args.bis)
     except (ValueError, OSError, KeyError) as exc:
         print(f"FEHLER: {exc}", file=sys.stderr)
         return 2

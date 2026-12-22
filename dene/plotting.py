@@ -20,6 +20,8 @@ plt.rcParams.update({"font.size": 9, "axes.spines.top": False, "axes.spines.righ
 
 
 SOMMERTAG = "2025-07-22"
+AP4_GRAU, AP5_BLAU, TEXT = "#9a9a9a", "#1f5fa8", "#333333"
+WOCHENTAG = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
 
 
 def save(fig, path):
@@ -138,12 +140,106 @@ def ap3_jahr(daily, path):
 
 
 def grafiken(results, daily, folder, capacity_kwh):
-    """Die drei Abgabegrafiken: ap3_jahr, ap4_jahr, ap4_sommertag."""
+    """Die Abgabegrafiken aus dem Jahreslauf: ap3_jahr, ap4_jahr, ap4_sommertag, ap4_kompakt."""
     ap3_jahr(daily, folder/"ap3_jahr")
     fig, _ = cumulative_figure(results, None, "daily", capacity_kwh)
     save(fig, folder/"ap4_jahr")
     fig, _ = cumulative_figure(results, local_period(SOMMERTAG, SOMMERTAG), "quarter", capacity_kwh)
     save(fig, folder/"ap4_sommertag")
+    ap4_kompakt(results, folder/"ap4_kompakt")
+
+
+def komma(x, stellen=None):
+    """Zahl als Text mit Dezimalkomma."""
+    return (f"{x:g}" if stellen is None else f"{x:.{stellen}f}").replace(".", ",").replace("-", "\u2212")
+
+
+def wordgrafik(zeilen, spalten, hoehe_cm, **kwargs):
+    """Leere Grafik für Word: genau 16 cm breit, Schrift 9 pt, Dezimalkomma.
+
+    save() schneidet auf den Inhalt zu; der unsichtbare Rahmen hält die Breite fest.
+    """
+    breite, hoehe, rand = 16/2.54, hoehe_cm/2.54, .1
+    fig, axes = plt.subplots(zeilen, spalten, figsize=(breite, hoehe), layout="constrained", facecolor="white", **kwargs)
+    innen = (rand/breite, rand/hoehe, 1-2*rand/breite, 1-2*rand/hoehe)
+    fig.get_layout_engine().set(rect=innen, w_pad=.04, h_pad=.03, hspace=.03, wspace=.03)
+    fig.add_artist(plt.Rectangle(innen[:2], *innen[2:], fill=False, lw=0))
+    for ax in np.ravel(axes):
+        ax.yaxis.set_major_formatter(lambda x, _: komma(x))
+        ax.set_axisbelow(True)
+    return fig, axes
+
+
+def stufen(ax, q, werte, **kwargs):
+    """Viertelstundenwerte als Treppe einschließlich Ende des letzten Intervalls."""
+    x = q.index.tz_convert(TZ)
+    x = x.append(pd.DatetimeIndex([x[-1]+pd.Timedelta(minutes=15)]))
+    y = np.append(np.asarray(werte, dtype=float), np.asarray(werte, dtype=float)[-1])
+    if kwargs.pop("flaeche", False):
+        return ax.fill_between(x, y, step="post", lw=0, **kwargs)
+    return ax.step(x, y, where="post", **kwargs)[0]
+
+
+def ap5_woche(ap4, ap5, path, capacity_kwh):
+    """AP4 gegen AP5: Netzbezug, EV-Leistung, Batterieinhalt und Day-Ahead-Preis untereinander."""
+    fig, axes = wordgrafik(4, 1, 13.8, sharex=True, height_ratios=[1.35, 1, 1, 1])
+    felder = [("Netzbezug\n(kW)", "grid_import_kwh", 1/DT), ("EV-Ladung\n(kW)", "ev_kwh", 1/DT),
+              ("Batterie\n(kWh)", "battery_end_kwh", 1)]
+    for ax, (name, spalte, faktor) in zip(axes, felder):
+        alt = stufen(ax, ap4, ap4[spalte]*faktor, flaeche=True, color=AP4_GRAU, alpha=.75)
+        neu = stufen(ax, ap5, ap5[spalte]*faktor, color=AP5_BLAU, lw=1.1)
+        ax.set_ylabel(name)
+        ax.set_ylim(0, max(1, ap4[spalte].max()*faktor, ap5[spalte].max()*faktor)*1.08)
+    axes[2].set_ylim(0, capacity_kwh*1.08)
+    stufen(axes[3], ap4, ap4.spot_eur_mwh/10, color=TEXT, lw=1.1)
+    axes[3].set_ylabel("Preis\n(ct/kWh)")
+    axes[3].set_ylim(min(0, ap4.spot_eur_mwh.min()/10), None)
+    zone, x = ZoneInfo(TZ), ap4.index.tz_convert(TZ)
+    axes[3].set_xlim(x[0], x[-1]+pd.Timedelta(minutes=15))
+    axes[3].xaxis.set_major_locator(mdates.DayLocator(tz=zone, interval=1 if len(x) <= 800 else 2))
+    axes[3].xaxis.set_major_formatter(lambda t, _: f"{WOCHENTAG[mdates.num2date(t, zone).weekday()]} {mdates.num2date(t, zone):%d.%m.}")
+    fig.align_ylabels(axes)
+    fig.legend([alt, neu], ["AP4 (ohne Flexibilität)", "AP5 (alle Maßnahmen)"], loc="outside upper center", ncol=2, frameon=False)
+    save(fig, path)
+
+
+def ap5_vergleich(tabellen, path):
+    """Netzbezug und Kosten je Maßnahme; Spalten Sommer und Winter mit eigener Skala."""
+    fig, axes = wordgrafik(2, 2, 11, sharey=True)
+    for spalte, (woche, t) in enumerate(tabellen.items()):
+        for ax, (groesse, name, stellen) in zip(axes[:, spalte], [("Netzbezug [kWh]", "Netzbezug (kWh)", 1), ("Kosten [EUR]", "Kosten (Euro)", 2)]):
+            werte = t[groesse]
+            ax.barh(range(len(t)), werte, height=.62, color=[AP4_GRAU]+[AP5_BLAU]*(len(t)-1))
+            for i, wert in enumerate(werte):
+                ax.text(wert+werte.max()*.02, i, komma(wert, stellen), va="center", color=TEXT)
+            ax.set_xlim(0, werte.max()*1.24)
+            ax.set_yticks(range(len(t)), t.index)
+            ax.set_xlabel(f"{name}, {woche}")
+            ax.xaxis.set_major_locator(plt.MaxNLocator(4))
+            ax.xaxis.set_major_formatter(lambda x, _: komma(x))
+            ax.grid(False)
+    axes[0, 0].invert_yaxis()
+    save(fig, path)
+
+
+def ap4_kompakt(results, path, tag=SOMMERTAG):
+    """AP4 an einem Tag: je Stufe nur Netzbezug und PV, sechs Felder mit gleicher Skala."""
+    fig, axes = wordgrafik(2, 3, 8.8, sharex=True, sharey=True)
+    namen = ["0 Haushalt", "1 + PV", "2 + Batterie", "3 + Wärmepumpe", "4 + Elektrofahrzeug", "5 + Heizstab"]
+    for ax, name, stage in zip(axes.flat, namen, STAGES):
+        q = select_period(results[stage], local_period(tag, tag))
+        pv = stufen(ax, q, q.pv_kwh/DT, flaeche=True, color=COLORS["pv"], alpha=.45)
+        netz = stufen(ax, q, q.grid_import_kwh/DT, color=COLORS["grid_import"], lw=1.3)
+        ax.set_title(name, loc="left", fontsize=9, pad=3)
+        ax.set_xlim(q.index[0], q.index[-1]+pd.Timedelta(minutes=15))
+        ax.xaxis.set_major_locator(mdates.HourLocator(byhour=[0, 6, 12, 18], tz=ZoneInfo(TZ)))
+        ende = mdates.date2num(q.index[-1]+pd.Timedelta(minutes=15))
+        ax.xaxis.set_major_formatter(lambda t, _, ende=ende: "24" if abs(t-ende) < .01 else str(mdates.num2date(t, ZoneInfo(TZ)).hour))
+    axes[0, 0].set_ylim(0, None)
+    for ax in axes[:, 0]: ax.set_ylabel("Leistung (kW)")
+    for ax in axes[1]: ax.set_xlabel("Uhrzeit")
+    fig.legend([netz, pv], ["Netzbezug", "PV-Erzeugung"], loc="outside upper center", ncol=2, frameon=False)
+    save(fig, path)
 
 
 def ansicht(results, von, bis, path, capacity_kwh):

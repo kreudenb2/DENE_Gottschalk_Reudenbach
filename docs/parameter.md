@@ -24,6 +24,34 @@ Alle änderbaren Werte stehen in [dene/eingaben.py](../dene/eingaben.py) und sin
 | Heizstab-Wirkungsgrad | 1 | – | Elektrischer Widerstand |
 | Heizstab-Freigabe | 0 bis 24 | Uhr Ortszeit | Ganztägig; Start > Ende ergibt ein Fenster über Mitternacht |
 
+## AP5: Grenzen der Flexibilität
+
+Diese Werte wirken nur auf `python -m dene ap5`, nicht auf den Jahreslauf. „Annahme“ heißt: ohne Literaturbeleg gesetzt.
+
+| Komponente | Grenze | Wert | Einheit | Herkunft |
+| --- | --- | --- | --- | --- |
+| EV | Batteriekapazität | 79 | kWh | ADAC, VW ID.3 GTX; als Energie am Zähler gerechnet (Annahme) |
+| EV | Ladestand zu Beginn und am Ende, Ziel jeder Ladung | 70 | % | Annahme |
+| EV | Mindestreserve nach jeder Fahrt | 40 | % | Annahme |
+| EV | Ladestand, höchstens | 100 | % | Batteriekapazität |
+| EV | Ladeleistung voll / aus der Hausbatterie | 11 / 4,2 | kW | Wallbox wie AP4 / Annahme |
+| EV | Anwesenheit | werktags 18 bis 7, Sa und So ganztägig | Uhr | Annahme |
+| Wärmepumpe | Raumtemperatur | 20,0 bis 22,2 | °C | Temperaturschritt 2,2 K: Bampoulas et al. (2021); Band nur nach oben: Seifert et al. (2024) |
+| Wärmepumpe | Wirksame Wärmekapazität des Gebäudes | 12,95 | kWh/K | Karczewski et al. (2022), Gebäude 1; dort die Obergrenze, das Haus speichert also eher weniger |
+| Wärmepumpe | Wärmeverlust H | 0,251 | kW/K | aus der AP4-Kalibrierung, zweiter Rückgabewert von `heat_demand()` |
+| Wärmepumpe | Leistung beim Vorheizen, höchstens | 2,72 | kW el. | Annahme: höchste WP-Leistung im AP4-Jahreslauf, aufgerundet |
+| Wärmepumpe | Günstige Viertelstunden | 25 | % des Tages | Annahme |
+| Batterie | Inhalt, Leistung, Wirkungsgrad | wie AP4 | – | siehe oben |
+| Batterie | Netzladebedingung | p_teuer − p_billig/η > (1 − η)·γ/η | ct/kWh | Hirth (2026); mit η = 0,9 und γ = 22,26 sind das 2,47 ct/kWh |
+| Batterie | Preisbestandteile ohne Beschaffung γ | 22,26 | ct/kWh netto | AP1, `verbraucherpreise.py` |
+| Heizstab | Freigabe, Leistung | an, 3 | –, kW | wie AP4 |
+| PV | Erzeugung | vorgegeben | – | keine Abregelung, keine Einspeisegrenze (Annahme) |
+| Preise | Folgetag bekannt ab | 13 | Uhr | Annahme |
+
+Zulässige Nutzereingaben: Temperaturband 0 bis 2,2 K, EV-Leistung über 0 bis 11 kW, EV-Start 18:00 bis vor 07:00 Uhr (muss bis zur Abfahrt reichen), Zeitraum 1 bis 14 Tage in 2025.
+
+## Feste Werte
+
 Feste Werte in `dene/config.py` (keine Nutzereingaben): Batterie startet leer; Prüftoleranzen der Daten- und Bilanzprüfung (Bilanz 1e−8 kWh); AP6-Tarifvorlage `TARIF`, deren Werte noch festzulegen sind.
 
 Eingabedaten: `daten/DeNe_AP2-AP4_Jahreslastprofil_2025.xlsx` mit Haushaltslast [WPuQ](https://doi.org/10.5281/zenodo.5642902) SFH20 (Messjahr 2020), BDEW H25/H0/P25/S25, DWD-Temperatur Köln/Bonn, PV-Ertrag und PVGIS-Vergleich sowie Day-Ahead-Spotpreise 2025. Alle Haushaltsprofile sind auf 3.800 kWh/a normiert.
