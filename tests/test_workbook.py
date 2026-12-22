@@ -1,26 +1,21 @@
-"""Integrationstests optional mit DENE_TEST_XLSX gegen die echte Mappe."""
+"""Integrationstests gegen die echte Mappe in daten/."""
 import copy
-import os
 from pathlib import Path
-import tempfile
 import unittest
 import numpy as np
 import pandas as pd
 from dene.config import load_config
 from dene.importer import import_workbook, hash_file
+from dene.__main__ import MAPPE
 from dene.quality import check_inputs
 
 
-@unittest.skipUnless(os.environ.get('DENE_TEST_XLSX'),'DENE_TEST_XLSX nicht gesetzt')
 class Workbook(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.tmp=tempfile.TemporaryDirectory()
-        cls.path=Path(os.environ['DENE_TEST_XLSX'])
+        cls.path=Path(MAPPE)
         cls.before=hash_file(cls.path); cls.c=load_config()
-        cls.data=import_workbook(cls.path,cls.tmp.name,cls.c)
-    @classmethod
-    def tearDownClass(cls): cls.tmp.cleanup()
+        cls.data=import_workbook(cls.path)
     def changed(self):
         data=copy.copy(self.data); data.quarter=data.quarter.copy(); return data
     def test_real_workbook_all_checks(self):

@@ -1,4 +1,4 @@
-"""Netzentgelte vergleichen. Start: python netzentgelte.py"""
+"""Netzentgelte vergleichen. Start im Projektordner: python AP1/netzentgelte.py"""
 
 from pathlib import Path
 import matplotlib.pyplot as plt
@@ -7,9 +7,13 @@ import matplotlib.pyplot as plt
 # --- Eingabedaten ---
 # Übertragen aus Datenbasis_MK_KI(3).xlsx, Netzentgeltberechnung!B3:B4 und F18:F21.
 # Die fertigen Jahresnetzentgelte werden hier nicht erneut aus Tarifen berechnet.
+# INPUT: Haushaltsverbrauch [kWh/a]
 haushaltsverbrauch_kwh = 3800
+# INPUT: Wärmepumpenverbrauch [kWh/a]
 waermepumpenverbrauch_kwh = 5000
+# INPUT: Netzentgeltvarianten nach § 14a EnWG
 varianten = ["Standard", "Modul 1", "Modul 2", "Modul 1+3"]
+# INPUT: Jahresnetzentgelte je Variante [€ netto/a]
 jahresnetzentgelte_eur = [667.76, 557.26, 494.76, 506.0825]
 
 
@@ -71,9 +75,10 @@ fig.text(0.12, 0.13, "Volljahres-Modellrechnung Januar bis Dezember 2025.", font
 fig.text(0.12, 0.085, "Modul 1+3: Excel gewichtet den Arbeitspreis nach Tarifstunden und nimmt", fontsize=10)
 fig.text(0.12, 0.05, "dabei gleichmäßigen Verbrauch über den Tag an.", fontsize=10)
 
-# Der Dateipfad hat denselben Ordner und Namen wie das Skript, aber die Endung .png.
-grafik_pfad = Path(__file__).with_suffix(".png")
-# fig.savefig() speichert die PNG neben dem Skript.
+# Die PNG landet als ap1_netzentgelte.png in ergebnisse/grafiken/.
+grafik_pfad = Path(__file__).resolve().parent.parent / "ergebnisse" / "grafiken" / ("ap1_" + Path(__file__).stem + ".png")
+grafik_pfad.parent.mkdir(parents=True, exist_ok=True)
+# fig.savefig() speichert die PNG.
 fig.savefig(grafik_pfad, dpi=220)
 plt.close(fig)
 print(f"Grafik gespeichert: {grafik_pfad}")

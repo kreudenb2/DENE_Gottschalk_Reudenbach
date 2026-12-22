@@ -1,24 +1,17 @@
-"""Maschinenlesbare Übergabe und technischer Bericht für die Word-Dokumentation."""
+"""Ergebnisdateien schreiben: CSV, JSON und Markdown-Berichte."""
 import json
 from datetime import date, datetime
 from pathlib import Path
 import numpy as np
 import pandas as pd
-
-SOURCES = {
-    "wpuq": "https://doi.org/10.5281/zenodo.5642902",
-    "htw": "https://solar.htw-berlin.de/studien/stromspeicher-inspektion-2026/",
-    "ise": "https://www.ise.fraunhofer.de/de/forschungsprojekte/wp-qs-im-bestand.html",
-    "ise_boundary": "https://www.ise.fraunhofer.de/content/dam/ise/de/documents/projekte/WP-QS_Schlussbericht.pdf#page=68",
-    "adac": "https://www.adac.de/rund-ums-fahrzeug/autokatalog/marken-modelle/vw/vw-id-3/",
-    "mid": "https://www.bmv.de/SharedDocs/DE/Anlage/G/mid-2023-ergebnisbericht.pdf?__blob=publicationFile#page=89",
-    "saena": "https://www.saena.de/download/broschueren/BEE_Leitfaden_Photovoltaik.pdf#page=42",
-}
+from .importer import TZ
+from .simulation import STAGES, rod_availability
 
 
 def clean_json(value):
+    """Werte in Standard-JSON umwandeln; NaN und NaT werden null."""
     if isinstance(value, dict):
-        return {str(k): clean_json(v) for k,v in value.items()}
+        return {str(k): clean_json(v) for k, v in value.items()}
     if isinstance(value, (list, tuple, np.ndarray)):
         return [clean_json(v) for v in value]
     if value is None or value is pd.NaT or value is pd.NA:
@@ -35,187 +28,174 @@ def clean_json(value):
 
 
 def write_json(path, value):
-    Path(path).write_text(json.dumps(clean_json(value), ensure_ascii=False, indent=2, allow_nan=False)+"\n",encoding="utf-8")
+    Path(path).write_text(json.dumps(clean_json(value), ensure_ascii=False, indent=2, allow_nan=False)+"\n", encoding="utf-8")
 
 
-def csv(df,path,index=True):
-    df.to_csv(path,index=index,encoding="utf-8-sig",float_format="%.12g")
+def csv(df, path, index=True, float_format="%.12g"):
+    """CSV mit UTF-8-BOM, Komma als Trenner und Punkt als Dezimalzeichen."""
+    df.to_csv(path, index=index, encoding="utf-8-sig", float_format=float_format)
 
 
 def markdown_table(df):
     def cell(x):
-        if isinstance(x,float):
+        if isinstance(x, float):
             return f"{x:.4f}" if np.isfinite(x) else "–"
-        return str(x).replace("|","/").replace("\n"," ")
-    rows=["| " + " | ".join(map(str,df.columns)) + " |", "| " + " | ".join(["---"]*len(df.columns))+" |"]
-    rows += ["| " + " | ".join(cell(x) for x in row) + " |" for row in df.itertuples(index=False,name=None)]
+        return str(x).replace("|", "/").replace("\n", " ")
+    rows = ["| " + " | ".join(map(str, df.columns)) + " |", "| " + " | ".join(["---"]*len(df.columns))+" |"]
+    rows += ["| " + " | ".join(cell(x) for x in row) + " |" for row in df.itertuples(index=False, name=None)]
     return "\n".join(rows)
 
 
-def write_checks(output, checks, name):
-    write_json(output/(name+".json"),checks.rows)
-    csv(pd.DataFrame(checks.rows),output/(name+".csv"),index=False)
-    (output/(name+".md")).write_text(f"# {name}\n\n"+markdown_table(pd.DataFrame(checks.rows))+"\n",encoding="utf-8")
+def pv_abschnitt(data, pv_monthly, pv_unusual):
+    """PV-Vergleich je 1 kWp als Markdown."""
+    if pv_monthly is None:
+        return "Nicht berechnet, weil die Rasterprüfung fehlschlug."
+    pv, pvgis = data.quarter.pv_kwh_kwp.sum(), data.daily_source.pvgis_kwh_kwp.sum()
+    unusual = pv_unusual.reset_index(names="Datum").assign(Datum=lambda d: d.Datum.dt.date.astype(str))
+    return f"""DWD-basiertes Modell der Mappe {pv:.2f} kWh/kWp gegenüber PVGIS {pvgis:.2f} kWh/kWp: {pv-pvgis:+.2f} kWh/kWp ({100*(pv/pvgis-1):+.2f} %).
+Zwei Modellketten, keine Anlagenmessung.
+
+{markdown_table(pv_monthly.reset_index(names="Monat"))}
+
+Zehn Tage mit der größten Abweichung (Spalten `*_replaced_intervals`: Anzahl ersetzter Viertelstunden):
+
+{markdown_table(unusual)}"""
 
 
-def reference_comparisons(config, metrics):
-    b,t,e=config["battery"],config["rod"],config["ev"]
-    rows=[]
-    def add(name,result,reference,source,interpretation):
-        numeric=isinstance(reference,(int,float))
-        rows.append({"comparison":name,"result":result,"reference":reference,"deviation":result-reference if numeric else None,
-                     "source":source,"interpretation":interpretation})
-    add("Batterie nutzbare kWh",b["capacity_kwh"],7,SOURCES["htw"],"A1-Referenz des Datenlogbuchs; konstante Kapazität ohne Alterung.")
-    add("Batterie Entladegrenze kW",b["discharge_kw"],4.6,SOURCES["htw"],"Ladegrenze symmetrisch modelliert; kein lastabhängiges Wechselrichtermodell.")
-    add("Batterie AC-Rundlaufwirkungsgrad",b["eta_charge"]*b["eta_discharge"],.9,"Datenlogbuch / Modellannahme",
-        "Separat vom HTW-SPI A1 = 93,2 % (5-kW-Referenz). SPI bewertet das Gesamtsystem und ist kein Rundlaufwirkungsgrad.")
-    add("EV Zählerenergie kWh/a",e["km_year"]*e["meter_kwh_per_100km"]/100*e["home_share"],1630,SOURCES["adac"],"16,3 kWh/100 km enthalten Ladeaufwand. Keine erneute Verlustaufschlagung.")
-    add("EV Strecke km/Tag",e["km_year"]/365,26.2,SOURCES["mid"],"MiD 2023 mittlere tägliche Fahrleistung pro Auto; stichtagsbezogen, nicht gleich geschätzter Jahresfahrleistung. Ladezeiten sind Modellannahme.")
-    for stage,m in metrics.items():
-        if m["jaz_generator_including_rod"] is not None:
-            add(stage+" Erzeugerarbeitszahl",m["jaz_generator_including_rod"],3.4,SOURCES["ise"],
-                "Feld 2024: Luft/Wasser 2,6–4,9. Vergleich vor Speicherverlusten, einschließlich Heizstab. COP als effektive Erzeugerkennlinie angenommen; Abtauung/Standby nur pauschal in Kennlinie, keine vollständige Feldvalidierung.")
-    return rows
+def datenpruefung(path, data, checks, pv_monthly=None, pv_unusual=None):
+    """AP2-Prüfbericht: Herkunft, alle Prüfungen, Ersatzwerte und PV-Vergleich."""
+    rows = pd.DataFrame(checks.rows)
+    failed = int(rows.status.ne("pass").sum())
+    q = data.quarter
+    replaced = pd.DataFrame([
+        {"Kennzeichen": "PV-Ergänzung", "Viertelstunden": int(q.pv_replaced.sum())},
+        {"Kennzeichen": "davon PVGIS-Ersatz (Strahlung leer)", "Viertelstunden": int(q.pvgis_replaced.sum())},
+        {"Kennzeichen": "Temperatur-Messlücke ersetzt", "Viertelstunden": int(q.temperature_replaced.sum())}])
+    links = "\n".join(f"- {x}" for x in data.metadata["source_links"])
+    text = f"""# AP2 – Datenprüfbericht
+
+Datei `daten/{data.metadata["filename"]}`, SHA-256 `{data.metadata["sha256"]}`. Die Mappe wird nur gelesen.
+Zeitbasis: UTC-Raster mit 35.040 Viertelstunden; Ortsdatum Europe/Berlin (Umstelltage mit 92 bzw. 100 Intervallen).
+Lastform WPuQ SFH20 (Messjahr 2020) auf Kalender 2025, Wetter und Spotpreise 2025.
+
+**{len(rows)} Prüfungen, {failed} nicht bestanden.**
+
+## Ersatzwerte
+
+{markdown_table(replaced)}
+
+Ersatzwerte stammen aus der Mappe und werden unverändert übernommen. Null- und Negativpreise sind gültige Werte.
+
+## PV-Vergleich je 1 kWp (35°, Süd)
+
+{pv_abschnitt(data, pv_monthly, pv_unusual)}
+
+## Alle Prüfungen
+
+{markdown_table(rows)}
+
+## Quellenlinks der Mappe
+
+{links}
+"""
+    Path(path).write_text(text, encoding="utf-8")
 
 
-def technical_report(output, data, config, metrics, comparisons, checks, coefficient):
-    table=pd.DataFrame.from_dict(metrics,orient="index")
-    selected=table[["load_kwh","pv_kwh","grid_import_kwh","grid_export_kwh","self_consumption_ratio","self_sufficiency_ratio","grid_import_kw_max"]].reset_index(names="Stufe")
-    selected.columns=["Stufe","Verbrauch kWh","PV kWh","Netzbezug kWh","Einspeisung kWh","Eigenverbrauch Anteil","Autarkie Anteil","Netzspitze kW"]
-    invalid=[r for r in checks if r["status"]!="pass"]
-    hp=config["heat_pump"]
-    comp=pd.DataFrame(comparisons)
-    maes=comp.loc[comp.comparison.str.contains("daily_MAE_kwh"),["comparison","result"]]
-    monthly=comp.loc[comp.comparison.str.contains("h25_kwh Monatsanteil")].copy()
-    largest=monthly.loc[monthly.deviation.abs().idxmax()]
-    q=data.quarter
-    peaks=[]
-    for key in ("household_kwh","h25_kwh","h0_kwh"):
-        stamp=q[key].idxmax()
-        peaks.append({"Profil":key,"Spitze kW":q.loc[stamp,key]/.25,"Ortszeit":stamp.tz_convert("Europe/Berlin").isoformat()})
-    pv_actual=q.pv_kwh_kwp.sum()
-    pv_reference=data.daily_source.pvgis_kwh_kwp.sum()
-    pv_days=pd.read_csv(output/"pv_unusual_days.csv")
-    flagged=int(pv_days.pv_replaced_intervals.gt(0).sum())
-    text=f'''# DeNe – technischer Bericht AP2 bis AP4
-
-Status: {len(checks)} Prüfungen, {len(invalid)} nicht bestanden. Alle Werte beziehen sich auf das Modelljahr 2025.
-**{"BEISPIELPARAMETER / MODELLANNAHMEN – keine vermessene Gebäudeauslegung" if config["example_assumptions"] else "Benutzerkonfiguration; physikalische Modellgrenzen gelten weiterhin"}. Eingabedaten sind die importierte Arbeitsmappe, keine synthetischen Testreihen.
-
-## Datenzugriff und Herkunft
-
-Datei: `{data.metadata["filename"]}`. SHA-256: `{data.metadata["sha256"]}`.
-Tatsächlicher Zugriffsweg: `{data.metadata["access_route"]}`; lokaler Snapshot siehe `input_metadata.json`.
-SharePoint-Herkunftslink: {config["source"]["sharepoint_url"] or "nicht bereitgestellt; Hochschulanmeldung nicht verfügbar"}.
-Die Quelle wurde ausschließlich gelesen; Ergebnisdateien liegen separat.
-
-Modelljahr **2025**: Lastform **WPuQ Version 2.0, Messjahr 2020**, `2020_data_15min.hdf5`, **SFH20 / HOUSEHOLD**, 35.136 Viertelstunden im UTC-Messjahr.
-Spotpreisjahr **2025**, Wetterjahr **2025** (DWD Köln/Bonn; PVGIS-Vergleich 2025).
-Die in der Mappe zugeordneten Werte werden übernommen und nicht zeitlich neu verschoben.
-Datenlogbuch Zeilen 58–64 und alle 365 Zuordnungen sind in `provenance.json` und `reference_day_mapping.csv` exportiert.
-Geprüft sind dokumentierte Herkunft, Zuordnungsbeispiele und Quelltageslängen; der HDF5-Rohdatensatz wurde nicht erneut abgeglichen. Quelle: [WPuQ]({SOURCES["wpuq"]}).
-
-## AP2 und AP3
-
-UTC ist der technische Schlüssel. Ortsdatum wird über Europe/Berlin abgeleitet. Sommer-/Winterzeit ergeben 92/100 Intervalle; der Zeitabstand bleibt 15 Minuten.
-Die separate Jahreswertezeile ist kein 366. Tag. Tagesenergien werden unabhängig summiert, Temperaturen zeitgewichtet aus gleich langen Intervallen gemittelt.
-Negative und Nullpreise sind gültig; fehlende Werte werden separat geprüft. Der Stundenproduktnachweis prüft Raster und vier gleiche Werte, nicht die externe Rohpreisdatei.
-
-WPuQ ist reine Haushaltslast; H25 der primäre, H0 der ergänzende Formvergleich. Alle haben vorgegeben 3.800 kWh/a.
-`comparisons.csv` enthält Tages-MAE, Monatsanteile in Prozentpunkten und Referenzbewertungen; `load_peaks.csv`, Saison-/Tagtypmittel und Tagesgangtabellen ergänzen die Beurteilung.
-Die Tages-MAE beträgt im aktuellen Lauf:
-
-{markdown_table(maes.rename(columns={"comparison":"Vergleich","result":"MAE kWh/Tag"}))}
-
-Größte absolute H25-Monatsanteilsabweichung: **{largest['comparison']}**, **{largest['deviation']:+.3f} Prozentpunkte** (H25 minus WPuQ).
-Die Viertelstundenspitzen zeigen deutlich die Glättung der Gruppenprofile:
-
-{markdown_table(pd.DataFrame(peaks))}
-
-Ein einzelner Haushalt hat nicht gleichzeitig alle Nutzungen einer Gruppe: ausgeprägte Spitzen und Tagesabweichungen gegenüber geglätteten BDEW-Profilen sind plausibel. Gleiche Jahressummen belegen keine Formtreue.
-
-PV wird bei 1 kWp, 35° und Südausrichtung verglichen. DWD-basierte Umrechnung und PVGIS sind zwei Modellketten; ihre Differenz ist kein Messfehlernachweis.
-`pv_unusual_days.csv` zeigt die zehn größten Tagesdifferenzen samt Ersatzintervallen. Ersatzwerte können Auffälligkeiten erklären; eine Kausalität wird nicht aus dem Kennzeichen allein abgeleitet.
-Aktueller Jahresvergleich: **{pv_actual:.2f} gegenüber {pv_reference:.2f} kWh/kWp**, Differenz **{pv_actual-pv_reference:+.2f} kWh/kWp ({100*(pv_actual/pv_reference-1):+.2f} %)**.
-Von den zehn auffälligsten Tagen enthalten **{flagged}** PV-Ergänzungen. Zusätzlich zeigt `pv_replacement_detail` den Tag mit der größten Differenz innerhalb der ergänzten Tage.
-Details markieren PV- und Temperaturergänzungen. In den 80 PVGIS-Ersatzintervallen bleiben Strahlungswerte leer; PV-Ertrag und Temperatur sind vollständig.
-
-## Ergebnisse
-
-{markdown_table(selected)}
-
-Alle Jahresenergien, Spitzenzeitpunkte mit UTC und Ortszeit sowie Änderungen gegenüber Vorstufe und AP3 stehen in `scenario_metrics.csv`/`.json`.
-
-Eigenverbrauchsquote = (PV − Einspeisung) / PV. Sie enthält Speicherverluste und gegebenenfalls PV-Energie im Endbestand.
-Autarkie = 1 − Netzbezug / Verbrauch; Verbrauch = Haushalt + WP + EV + Heizstab, ohne Batterieladeenergie.
-Zusätzlich nützlicher PV-Anteil = (PV-Direktverbrauch + Batterieausgang) / PV. Bei PV = 0 sind die PV-Quoten nicht definiert (`null`).
-Spitzenleistung ist Intervallenergie / 0,25 h, keine momentane Einschaltspitze. Bei Gleichstand wird der erste Zeitpunkt ausgewiesen.
-
-## Parametrisierung und Betriebsregeln
-
-PV: {config["pv"]["kwp"]} kWp als Beispiel für ein EFH; Skalierung des vorhandenen bereinigten Ertrags. Kein zusätzliches Wechselrichter-Clipping, keine neue Strahlungsmodellierung.
-Batterie: nutzbarer DC-Inhalt {config["battery"]["capacity_kwh"]} kWh; AC-Lade-/Entladegrenzen {config["battery"]["charge_kw"]}/{config["battery"]["discharge_kw"]} kW.
-Start leer; Wirkungsgrade je Richtung separat in `parameters.json`. PV deckt zuerst die elektrische Last, dann lädt die Batterie. Restlast wird aus der Batterie gedeckt; Netz deckt den Rest.
-Kein Netzladen, keine Selbstentladung/Alterung, keine Mindestleistung. Endzustand frei und vollständig berichtet; keine künstliche Entleerung am Jahresende.
-90 % Rundlaufwirkungsgrad ist eine Annahme. Der HTW-SPI (A1 laut Datenlogbuch 93,2 % im 5-kW-Referenzfall) ist eine andere, systembezogene Kennzahl. [HTW]({SOURCES["htw"]}).
-
-WP: Raumwärme = max({hp["indoor_c"]} °C − Außentemperatur, 0) × 0,25 h × Wärmeverlustkoeffizient, nur unter der Heizgrenze {hp["heat_limit_c"]} °C.
-Berechneter Koeffizient: **{coefficient:.6f} kW/K**. COP wird linear interpoliert, außerhalb der Stützstellen konstant begrenzt.
-Der AP1-Ansatz **{hp["target_electric_kwh"]:.0f} kWh/a** skaliert den Raumwärmefaktor im WP-Fall ausschließlich für Raumwärme; der Wert ist eine neue Szenarioannahme für diese Systemgrenze. In den Folgestufen bleibt der Wärmebedarf gleich; insbesondere wird nach Heizstabzugabe nicht nachskaliert.
-Die Kennlinie ist eine effektive Erzeugerannahme einschließlich pauschal angenommener Hilfsaufwände; Taktung, Abtauung, Vorlauftemperatur und Gebäude-Speichermasse sind nicht separat dynamisch modelliert.
-Die Leistungsgrenze führt bei Verletzung zum Abbruch, nicht zu verschwundenem Wärmebedarf.
-Erzeugerarbeitszahl = (WP-Wärme + Heizstabwärme) / (WP-Strom + Heizstabstrom), gemessen vor dem Speicher; zusätzlich werden WP allein und Nutzwärmequotient ausgegeben.
-Vergleich [Fraunhofer ISE WP-QS]({SOURCES["ise"]}): Luft/Wasser-Feldwerte 2024 2,6–4,9, Mittel 3,4. Heizstab ist in der Erzeugergrenze enthalten; das ISE-Feld umfasst dagegen auch Trinkwasserbereitung und ist deshalb nur ein eingeschränkt vergleichbarer Orientierungswert; Speicherverluste werden nicht von erzeugter Wärme abgezogen. Wegen pauschaler COP-Annahme ist dies eine Plausibilisierung, keine Feldvalidierung. [Bilanzgrenzen]({SOURCES["ise_boundary"]}).
-
-EV: deterministischer Tagesfahrplan mit werktäglichem Gewicht {config["ev"]["weekday_weight"]} und Wochenende {config["ev"]["weekend_weight"]}, auf {config["ev"]["km_year"]:.0f} km/a normiert (konfigurierbar).
-Abfahrt {config["ev"]["departure_hour"]} Uhr, Ankunft {config["ev"]["arrival_hour"]} Uhr Ortszeit; Ladefenster von Ankunft bis nächster Abfahrt. Ladung unmittelbar nach Ankunft bis Bedarf gedeckt.
-Fahrten und Zählerenergie sind in `ev_trips.csv` dokumentiert. Es wird **kein Fahrzeug-SoC** behauptet: ein zu erfüllender Zählerenergiebedarf wird geführt und vor jeder Abfahrt geprüft. Ein unzureichendes Ladefenster oder Restbedarf am Jahresende führt zum Abbruch.
-ADAC-Verbrauch {config["ev"]["meter_kwh_per_100km"]} kWh/100 km enthält bereits Ladeverluste; keine erneute Wirkungsgradkorrektur. [ADAC]({SOURCES["adac"]}).
-MiD liefert den Gruppenvergleich, nicht den individuellen Fahrplan. [MiD 2023]({SOURCES["mid"]}).
-
-Heizstab: maximal {config["rod"]["power_kw"]} kW elektrisch, Wirkungsgrad {config["rod"]["eta"]}. Nur freigegebene Intervalle mit zeitgleichem Raumwärmebedarf und PV-Überschuss nach Batterieladung sind zulässig.
-Zuerst wird der Betrieb mit vollständiger WP-Versorgung berechnet und die Batterie bedient. Der verbleibende Überschuss S begrenzt den zusätzlichen Strombedarf x × (1 − eta/COP) des Heizstabeinsatzes. Zusätzlich gelten x ≤ P_max × 0,25 h und eta × x ≤ Raumwärmebedarf.
-Die WP liefert danach nur Raumwärmebedarf − eta × x. Alle Netzflüsse werden aus der tatsächlichen Gesamtlast neu bilanziert. Bei COP = eta benötigt die Substitution keinen zusätzlichen Strom; die Regel verlangt trotzdem einen positiven Ausgangsüberschuss. Fehlende Wärme oder eine verletzte WP-Leistungsgrenze führen zum Abbruch.
-Es gibt keinen thermischen Speicher, keine Wärmeentnahmeprofile und keine thermischen Anfangs-/Endzustände. Die gemeinsame Wärmebilanz lautet WP-Wärme + Heizstabwärme = Raumwärmebedarf in jedem Intervall.
-
-Systemgrenze für Word: Das Hausmodell umfasst Haushaltsstrom, PV, elektrische Batterie, temperaturabhängige Raumwärme aus Wärmepumpe und elektrischem Zuheizer sowie EV-Heimladung. Trinkwarmwasser ist ausgeschlossen. Die WP-Stufe wird einmal auf 5.000 kWh elektrischen Jahresverbrauch kalibriert; der daraus abgeleitete Raumwärmebedarf bleibt in den Folgestufen unverändert. Der Heizstab ersetzt ausschließlich zeitgleiche WP-Wärme. Weder thermische Speicherung noch dynamische Raumtemperatur werden abgebildet.
-
-## AP5 und AP6
-
-`ap5_flexibility.json` enthält technische Grenzen. Die Viertelstunden-Datasets enthalten dieselbe UTC-Achse, Ladefenster, Zustände, Bedarfe und Preise für alle Stufen.
-`ap6_tariff_template.json` trennt Bezugs-/Einspeisepreise, Arbeitspreise, Grundpreise, Rabatte und Messstellenkosten. Das Datenlogbuch einschließlich seiner Tarifgrundlagen wird separat unverändert exportiert.
-Vor einer Kostenrechnung sind Bezugstarif, Messkonzept, §-14a-Modul und Einspeisevergütung pro PV-Szenario festzulegen. RheinNetz ersetzt dabei die nationale AP1-Netzentgeltkomponente; keine Doppelzählung.
-Spotbewertung: kWh × EUR/MWh / 1000 = EUR. Sie allein ergibt keinen Haushaltstarif. AP4 führt keine Kostenrechnung und keine preis-/prognosebasierte Optimierung durch.
-
-## Dateien und Reproduzierbarkeit
-
-CSV: UTF-8 mit BOM, Komma als Feldtrenner, Punkt als Dezimalzeichen. UTC/Ortszeit mit Offset; Tagesdatum ohne Zeitzone.
-`data_dictionary.json` beschreibt Einheiten und Aggregation. Prüfberichte in JSON/CSV/Markdown, Diagramme in PNG/SVG.
-`run_manifest.json` hält Softwareversionen, Laufstatus und Dateiliste; nur ein erfolgreicher Lauf ist für die Ergebnisübergabe freigegeben.
-'''
-    (output/"technical_report.md").write_text(text,encoding="utf-8")
+def ap5_eingaben(folder, data, config, heat, ev):
+    """Zeitreihen, EV-Ladesitzungen und technische Grenzen für AP5."""
+    q = data.quarter
+    table = q[["local_time", "date", "temperature_c", "spot_eur_mwh", "pv_flag", "temperature_flag", "household_kwh"]].copy()
+    table["pv_available_kwh"] = q.pv_kwh_kwp*config["pv"]["kwp"]
+    table["rod_allowed"] = rod_availability(q.local_time, config)
+    table["ev_available"] = ev.ev_home
+    table["ev_energy_release_kwh"] = ev.ev_demand_kwh
+    for k in heat:
+        table[k] = heat[k]
+    csv(table, folder/"ap5_inputs.csv")
+    e = config["ev"]
+    sessions = []
+    end = pd.Timestamp("2026-01-01", tz=TZ)
+    for stamp, energy in ev.loc[ev.ev_demand_kwh.gt(0), "ev_demand_kwh"].items():
+        day = stamp.tz_convert(TZ).tz_localize(None).normalize()
+        deadline = (day+pd.Timedelta(days=1, hours=e["departure_hour"])).tz_localize(TZ)
+        sessions.append({"arrival_utc": stamp, "arrival_local": stamp.tz_convert(TZ),
+                         "departure_deadline_utc": deadline.tz_convert("UTC"), "departure_deadline_local": deadline,
+                         "effective_horizon_deadline_utc": min(deadline, end).tz_convert("UTC"), "required_meter_kwh": energy})
+    csv(pd.DataFrame(sessions), folder/"ap5_ev_sessions.csv", False)
+    write_json(folder/"ap5_flexibility.json", flexibilitaet(config, len(q)))
 
 
-def handoff(output, data, config, sample):
-    write_json(output/"parameters.json",config)
-    write_json(output/"input_metadata.json",data.metadata)
-    write_json(output/"provenance.json",data.provenance)
-    write_json(output/"source_logbook.json",data.logbook)
-    write_json(output/"reference_data.json",data.reference_rows)
-    write_json(output/"annual_source_row.json",data.annual_source)
-    write_json(output/"example_days.json",data.examples.to_dict("records"))
-    csv(data.daily_source[["day_type","measurement_day","note"]],output/"reference_day_mapping.csv")
-    write_json(output/"ap6_tariff_template.json",config["tariff"])
-    dictionary={}
-    for k in sample.columns:
-        unit = "kWh/Intervall" if k.endswith("_kwh") else "kW" if k.endswith("_kw") else "Metadatum/Kennzeichen"
-        agg = "sum" if k.endswith("_kwh") else "not aggregated"
-        if "begin_kwh" in k or "end_kwh" in k:
-            unit,agg="kWh Zustand", "first" if "begin" in k else "last"
-        if k=="temperature_c": unit,agg="°C","mean"
-        if k=="spot_eur_mwh": unit,agg="EUR/MWh","time-weighted mean"
-        if k=="cop_space": unit,agg="kWh thermisch/kWh elektrisch","not aggregated"
-        if k.endswith("_share"): unit,agg="Anteil am Jahr","sum"
-        if k=="pv_kwh_kwp": unit,agg="kWh/kWp pro Intervall","sum"
-        dictionary[k]={"unit":unit,"daily_aggregation":agg}
-    write_json(output/"data_dictionary.json",dictionary)
+def flexibilitaet(config, rows):
+    """Technische Grenzen je Komponente, getrennt von der AP4-Regel."""
+    def p(value, unit):
+        return {"value": value, "unit": unit, "source": "dene/eingaben.py"}
+    b, t, h, e = config["battery"], config["rod"], config["heat_pump"], config["ev"]
+    unit = lambda k: "1" if k.startswith("eta") else "kW" if k.endswith("_kw") else "kWh"
+    return {"schema_version": "2.1", "time": {"key": "utc", "timezone_local": TZ, "interval_hours": .25, "rows": rows},
+      "inputs": "ap5_inputs.csv", "ev_sessions": "ap5_ev_sessions.csv", "reference_states": "../ap4/AP4_5_heizstab/quarter.csv",
+      "components": {
+       "battery": {"parameters": {k: p(v, unit(k)) for k, v in b.items()},
+        "availability": "all intervals", "state_bounds_kwh": [0, b["capacity_kwh"]],
+        "technical_constraints": ["energy conservation with directional efficiencies", "no simultaneous charge and discharge"],
+        "ap4_rule": "PV-only surplus charging; residual-load discharge; no terminal target"},
+       "ev": {"parameters": {"charge_limit": p(e["charge_kw"], "kW"), "initial_pending": p(0, "kWh")},
+        "availability_column": "ev_available", "energy_release_column": "ev_energy_release_kwh",
+        "technical_constraints": ["charging only when available", "meter energy fulfilled by each departure deadline", "zero backlog at horizon end"],
+        "ap4_rule": "charge immediately after arrival", "vehicle_soc_model": False},
+       "heat_pump": {"parameters": {"electric_limit": p(h["electric_limit_kw"], "kW"), "cop_curve": p(h["cop_curve"], "°C -> 1")},
+        "availability": "all intervals", "demand_columns": ["space_heat_kwh"],
+        "technical_constraints": ["space heat satisfied each interval", "HP heat + rod heat = simultaneous space heat"],
+        "ap4_rule": "immediate residual space heat coverage", "building_thermal_mass_model": False},
+       "rod": {"parameters": {"power_limit": p(t["power_kw"], "kW"), "eta": p(t["eta"], "1"), "enabled": p(t["enabled"], "bool"),
+           "start_hour": p(t["start_hour"], "local hour"), "end_hour": p(t["end_hour"], "local hour")},
+        "availability_column": "rod_allowed", "demand_limit_column": "space_heat_kwh",
+        "technical_constraints": ["rod_heat <= simultaneous space_heat", "rod power <= power_limit", "no thermal storage"],
+        "ap4_rule": "positive PV surplus after all-HP reference dispatch and battery charging; substitute HP heat in same interval"},
+       "pv": {"parameters": {"installed_power": p(config["pv"]["kwp"], "kWp")}, "generation_column": "pv_available_kwh",
+        "technical_constraints": ["generation = direct use + battery charging + export"],
+        "ap4_rule": {"curtailment_kwh": 0, "export_allowed": True, "export_limit_kw": None}}}}
+
+
+def stufenbericht(path, config, all_metrics, netzprofil):
+    """AP4-Kurzbeschreibung aller Stufen mit Annahmen, Jahreswerten und P25/S25-Vergleich."""
+    b, h, e, t = config["battery"], config["heat_pump"], config["ev"], config["rod"]
+    table = pd.DataFrame.from_dict(all_metrics, orient="index")
+    summary = pd.DataFrame({"Stufe": table.index, "Verbrauch kWh": table.load_kwh, "PV kWh": table.pv_kwh,
+                            "Netzbezug kWh": table.grid_import_kwh, "Einspeisung kWh": table.grid_export_kwh,
+                            "Autarkie %": table.self_sufficiency_ratio*100,
+                            "Eigenverbrauch %": table.self_consumption_ratio.astype(float)*100,
+                            "Netzspitze kW": table.grid_import_kw_max})
+    stages = pd.DataFrame({"Stufe": list(STAGES), "Beschreibung": list(STAGES.values())})
+    kennzahlen, monate, saisons = netzprofil
+    text = f"""# AP4 – Stufen
+
+Sechs kumulative Stufen auf 35.040 Viertelstunden des Jahres 2025. Eingaben: `dene/eingaben.py`.
+
+{markdown_table(stages)}
+
+## Annahmen und Regeln
+
+- PV {config["pv"]["kwp"]:g} kWp: PV-Reihe der Mappe je kWp linear skaliert, keine Abregelung.
+- Batterie {b["capacity_kwh"]:g} kWh nutzbar, Laden/Entladen je {b["charge_kw"]:g}/{b["discharge_kw"]:g} kW, Rundlauf {b["eta_charge"]*b["eta_discharge"]:.0%}. Start leer, nur PV-Überschuss lädt, Restlast entlädt.
+- Wärmepumpe nur Raumwärme: Heizgradstunden unter {h["heat_limit_c"]:g} °C gegen {h["indoor_c"]:g} °C; einmalige Kalibrierung auf {h["target_electric_kwh"]:.0f} kWh Strom in Stufe 3, danach gleicher Wärmebedarf. COP-Kennlinie linear interpoliert.
+- Elektrofahrzeug {e["km_year"]:.0f} km/a, {e["meter_kwh_per_100km"]:g} kWh/100 km am Zähler; lädt ab {e["arrival_hour"]} Uhr sofort mit bis zu {e["charge_kw"]:g} kW, fertig bis {e["departure_hour"]} Uhr. Kein Fahrzeug-SoC.
+- Heizstab {t["power_kw"]:g} kW: ersetzt zeitgleich WP-Wärme, nur bei PV-Überschuss nach Batterieladung. Kein Wärmespeicher, kein Trinkwarmwasser.
+- Autarkie = 1 − Netzbezug/Verbrauch; Eigenverbrauch = (PV − Einspeisung)/PV; Leistung = Viertelstundenenergie/0,25 h.
+
+## Jahreswerte
+
+{markdown_table(summary)}
+
+Alle Kennzahlen: `kennzahlen.csv`; Bilanzprüfungen aller Stufen: `bilanzpruefung.csv`.
+
+## Vergleich mit BDEW P25/S25
+
+Normierter Netzbezug der Stufen PV (P25) und PV + Batterie (S25), jeweils Jahressumme 1. Einzelhaus gegenüber geglättetem Gruppenprofil.
+
+{markdown_table(kennzahlen)}
+
+{markdown_table(monate)}
+
+{markdown_table(saisons)}
+"""
+    Path(path).write_text(text, encoding="utf-8")

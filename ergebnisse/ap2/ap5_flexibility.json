@@ -1,0 +1,185 @@
+{
+  "schema_version": "2.1",
+  "time": {
+    "key": "utc",
+    "timezone_local": "Europe/Berlin",
+    "interval_hours": 0.25,
+    "rows": 35040
+  },
+  "inputs": "ap5_inputs.csv",
+  "ev_sessions": "ap5_ev_sessions.csv",
+  "reference_states": "../ap4/AP4_5_heizstab/quarter.csv",
+  "components": {
+    "battery": {
+      "parameters": {
+        "capacity_kwh": {
+          "value": 7.5,
+          "unit": "kWh",
+          "source": "dene/eingaben.py"
+        },
+        "charge_kw": {
+          "value": 4.6,
+          "unit": "kW",
+          "source": "dene/eingaben.py"
+        },
+        "discharge_kw": {
+          "value": 4.6,
+          "unit": "kW",
+          "source": "dene/eingaben.py"
+        },
+        "eta_charge": {
+          "value": 0.9486832980505138,
+          "unit": "1",
+          "source": "dene/eingaben.py"
+        },
+        "eta_discharge": {
+          "value": 0.9486832980505138,
+          "unit": "1",
+          "source": "dene/eingaben.py"
+        },
+        "initial_kwh": {
+          "value": 0.0,
+          "unit": "kWh",
+          "source": "dene/eingaben.py"
+        }
+      },
+      "availability": "all intervals",
+      "state_bounds_kwh": [
+        0,
+        7.5
+      ],
+      "technical_constraints": [
+        "energy conservation with directional efficiencies",
+        "no simultaneous charge and discharge"
+      ],
+      "ap4_rule": "PV-only surplus charging; residual-load discharge; no terminal target"
+    },
+    "ev": {
+      "parameters": {
+        "charge_limit": {
+          "value": 11.0,
+          "unit": "kW",
+          "source": "dene/eingaben.py"
+        },
+        "initial_pending": {
+          "value": 0,
+          "unit": "kWh",
+          "source": "dene/eingaben.py"
+        }
+      },
+      "availability_column": "ev_available",
+      "energy_release_column": "ev_energy_release_kwh",
+      "technical_constraints": [
+        "charging only when available",
+        "meter energy fulfilled by each departure deadline",
+        "zero backlog at horizon end"
+      ],
+      "ap4_rule": "charge immediately after arrival",
+      "vehicle_soc_model": false
+    },
+    "heat_pump": {
+      "parameters": {
+        "electric_limit": {
+          "value": 8.0,
+          "unit": "kW",
+          "source": "dene/eingaben.py"
+        },
+        "cop_curve": {
+          "value": [
+            [
+              -15,
+              2.0
+            ],
+            [
+              -7,
+              2.6
+            ],
+            [
+              2,
+              3.3
+            ],
+            [
+              7,
+              4.0
+            ],
+            [
+              15,
+              4.8
+            ],
+            [
+              25,
+              5.2
+            ]
+          ],
+          "unit": "°C -> 1",
+          "source": "dene/eingaben.py"
+        }
+      },
+      "availability": "all intervals",
+      "demand_columns": [
+        "space_heat_kwh"
+      ],
+      "technical_constraints": [
+        "space heat satisfied each interval",
+        "HP heat + rod heat = simultaneous space heat"
+      ],
+      "ap4_rule": "immediate residual space heat coverage",
+      "building_thermal_mass_model": false
+    },
+    "rod": {
+      "parameters": {
+        "power_limit": {
+          "value": 3.0,
+          "unit": "kW",
+          "source": "dene/eingaben.py"
+        },
+        "eta": {
+          "value": 1.0,
+          "unit": "1",
+          "source": "dene/eingaben.py"
+        },
+        "enabled": {
+          "value": true,
+          "unit": "bool",
+          "source": "dene/eingaben.py"
+        },
+        "start_hour": {
+          "value": 0.0,
+          "unit": "local hour",
+          "source": "dene/eingaben.py"
+        },
+        "end_hour": {
+          "value": 24.0,
+          "unit": "local hour",
+          "source": "dene/eingaben.py"
+        }
+      },
+      "availability_column": "rod_allowed",
+      "demand_limit_column": "space_heat_kwh",
+      "technical_constraints": [
+        "rod_heat <= simultaneous space_heat",
+        "rod power <= power_limit",
+        "no thermal storage"
+      ],
+      "ap4_rule": "positive PV surplus after all-HP reference dispatch and battery charging; substitute HP heat in same interval"
+    },
+    "pv": {
+      "parameters": {
+        "installed_power": {
+          "value": 10.0,
+          "unit": "kWp",
+          "source": "dene/eingaben.py"
+        }
+      },
+      "generation_column": "pv_available_kwh",
+      "technical_constraints": [
+        "generation = direct use + battery charging + export"
+      ],
+      "ap4_rule": {
+        "curtailment_kwh": 0,
+        "export_allowed": true,
+        "export_limit_kw": null
+      }
+    }
+  }
+}

@@ -1,3 +1,0 @@
-netzentgelte: Kontrollwerte und gezeichnete Werte geprüft: OK
-merit_order: Kontrollwerte und gezeichnete Werte geprüft: OK
-verbraucherpreise: Kontrollwerte und gezeichnete Werte geprüft: OK

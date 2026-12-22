@@ -1,23 +1,13 @@
-"""Auswahl von Ergebnisansichten nach vollständiger Jahressimulation."""
+"""Zeitraumauswahl für Ansichten aus dem vollständigen Jahreslauf."""
 import pandas as pd
 from .importer import TZ
-from .simulation import STAGES, scenario_daily
+from .simulation import scenario_daily
 
-ALIASES = dict(zip(("referenz", "pv", "batterie", "waermepumpe", "ev", "heizstab"), STAGES))
 STAGE_LABELS = ["0 · WPuQ-Haushalt", "1 · Haushalt + PV", "2 · + Batterie", "3 · + Wärmepumpe", "4 · + Elektrofahrzeug", "5 · + Heizstab"]
-PRESETS = {"winter": "Winter", "fruehling": "Frühling", "sommer": "Sommer", "herbst": "Herbst"}
-
-
-def selected_stages(selection):
-    if selection == "all":
-        return list(STAGES)
-    name = ALIASES.get(selection, selection)
-    if name not in STAGES:
-        raise ValueError(f"Unbekannte Stufe: {selection}")
-    return [name]
 
 
 def local_period(start, end):
+    """Ortszeit-Zeitraum; reines Enddatum zählt inklusive, Uhrzeit exklusiv."""
     def parse(value, is_end=False):
         ts = pd.Timestamp(value)
         if pd.isna(ts):
@@ -40,15 +30,8 @@ def local_period(start, end):
     return a, b
 
 
-def example_period(examples, preset):
-    rows = examples.loc[examples.Saison.eq(PRESETS[preset]), "Datum"]
-    if len(rows) != 1:
-        raise ValueError(f"Beispieltag für {preset} ist nicht eindeutig")
-    day = pd.Timestamp(rows.iloc[0]).strftime("%Y-%m-%d")
-    return local_period(day, day)
-
-
 def select_period(q, period=None):
+    """Viertelstunden im Zeitraum; Zustände stammen aus dem Jahreslauf."""
     if period is None:
         return q.copy()
     start, end = period

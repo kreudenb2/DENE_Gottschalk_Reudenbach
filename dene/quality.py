@@ -5,6 +5,7 @@ from .importer import expected_index, aggregate_daily, ENERGIES, TZ
 
 
 class Checks:
+    """Sammelt Prüfergebnisse als Tabellenzeilen."""
     def __init__(self):
         self.rows = []
 
@@ -23,6 +24,7 @@ class Checks:
 
 
 def check_inputs(data, config):
+    """AP2: Raster, Vollständigkeit, Jahressummen, Ersatzwerte und Herkunft prüfen."""
     q, d = data.quarter, data.daily_source
     c = Checks()
     idx = expected_index()

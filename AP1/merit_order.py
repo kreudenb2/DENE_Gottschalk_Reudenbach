@@ -1,4 +1,4 @@
-"""Merit Order für zwei Modellzeitpunkte. Start: python merit_order.py"""
+"""Merit Order für zwei Modellzeitpunkte. Start im Projektordner: python AP1/merit_order.py"""
 
 from pathlib import Path
 import matplotlib.pyplot as plt
@@ -6,8 +6,10 @@ import matplotlib.pyplot as plt
 
 # --- Eingabedaten ---
 # Übertragen aus Datenbasis_MK_KI(3).xlsx, Merit-Order-Prinzip!A5:D12, H5:H12 und C14.
+# INPUT: Stromnachfrage [GW]
 nachfrage_gw = 65
 # Je Zeile: Energieträger, installiert [GW], Angebot [€/MWh], Winteranteil, Sommeranteil.
+# INPUT: Kraftwerkspark (Energieträger, installiert [GW], Angebot [€/MWh], Winter-, Sommeranteil)
 kraftwerke = [
     ("Photovoltaik (AC)", 107.8,   0, 0.00, 0.75),
     ("Wind an Land",       68.2,   0, 0.20, 0.10),
@@ -22,6 +24,7 @@ kraftwerke = [
 # Tupelpositionen zählen ab 0: Winteranteil steht an Position 3, Sommeranteil an 4.
 # Bei PV liest [3] also 0.00 und [4] 0.75. Die 3 und 4 wählen diese Felder aus.
 # 105 und 0 sind die eingetragenen Excel-Kontrollpreise in €/MWh (Winter/Sommer).
+# INPUT: Szenarien (Name, Spalte des Verfügbarkeitsanteils, Excel-Kontrollpreis [€/MWh])
 szenarien = [("Winterabend", 3, 105), ("Sommermittag", 4, 0)]
 
 
@@ -147,7 +150,8 @@ achsen[0].set_ylabel("Angebotspreis [€/MWh]")
 fig.text(0.08, 0.08, "Bei Preisgleichheit folgt der letzte Block der Tabellenreihenfolge; markiert ist die gesamte Gebotsstufe.", fontsize=9)
 fig.text(0.08, 0.045, "Modellannahmen aus Datenbasis_MK_KI(3).xlsx, Blatt Merit-Order-Prinzip.", fontsize=9)
 
-grafik_pfad = Path(__file__).with_suffix(".png")
+grafik_pfad = Path(__file__).resolve().parent.parent / "ergebnisse" / "grafiken" / ("ap1_" + Path(__file__).stem + ".png")
+grafik_pfad.parent.mkdir(parents=True, exist_ok=True)
 fig.savefig(grafik_pfad, dpi=220)
 plt.close(fig)
 print(f"Grafik gespeichert: {grafik_pfad}")

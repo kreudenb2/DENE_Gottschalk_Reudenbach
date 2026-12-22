@@ -5,6 +5,7 @@ from .importer import DT
 
 
 def validate_scenario(q, config):
+    """Bilanz-, Grenz- und Zustandsprüfungen einer simulierten Stufe."""
     c = Checks()
     tol = config["checks"]["balance_tolerance_kwh"]
     def residual(name, values):
