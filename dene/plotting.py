@@ -184,9 +184,14 @@ def stufen(ax, q, werte, **kwargs):
     return ax.step(x, y, where="post", **kwargs)[0]
 
 
-def ap5_woche(ap4, ap5, path, capacity_kwh):
-    """AP4 gegen AP5: Netzbezug, EV-Leistung, Batterieinhalt und Day-Ahead-Preis untereinander."""
-    fig, axes = wordgrafik(4, 1, 13.8, sharex=True, height_ratios=[1.35, 1, 1, 1])
+def ap5_woche(ap4, ap5, path, capacity_kwh, neu_name="AP5 (alle Maßnahmen)", preis=None, preis_name="Preis\n(ct/kWh)",
+              hoehe_cm=13.8, grenze_kw=None):
+    """AP4 gegen AP5 (oder AP7): Netzbezug, EV-Leistung, Batterieinhalt und Preis untereinander.
+
+    preis: Reihe in ct/kWh, ohne Angabe der Day-Ahead-Preis; grenze_kw: gestrichelte Netzgrenze.
+    """
+    preis = ap4.spot_eur_mwh/10 if preis is None else preis
+    fig, axes = wordgrafik(4, 1, hoehe_cm, sharex=True, height_ratios=[1.35, 1, 1, 1])
     felder = [("Netzbezug\n(kW)", "grid_import_kwh", 1/DT), ("EV-Ladung\n(kW)", "ev_kwh", 1/DT),
               ("Batterie\n(kWh)", "battery_end_kwh", 1)]
     for ax, (name, spalte, faktor) in zip(axes, felder):
@@ -195,15 +200,43 @@ def ap5_woche(ap4, ap5, path, capacity_kwh):
         ax.set_ylabel(name)
         ax.set_ylim(0, max(1, ap4[spalte].max()*faktor, ap5[spalte].max()*faktor)*1.08)
     axes[2].set_ylim(0, capacity_kwh*1.08)
-    stufen(axes[3], ap4, ap4.spot_eur_mwh/10, color=TEXT, lw=1.1)
-    axes[3].set_ylabel("Preis\n(ct/kWh)")
-    axes[3].set_ylim(min(0, ap4.spot_eur_mwh.min()/10), None)
+    if grenze_kw is not None:
+        axes[0].axhline(grenze_kw, color=AP5_BLAU, lw=.8, ls="--")
+        axes[0].annotate(f"Netzgrenze {komma(grenze_kw)} kW", (1, grenze_kw), xycoords=("axes fraction", "data"),
+                         xytext=(-2, 2), textcoords="offset points", ha="right", va="bottom", color=AP5_BLAU)
+    stufen(axes[3], ap4, preis, color=TEXT, lw=1.1)
+    axes[3].set_ylabel(preis_name)
+    axes[3].set_ylim(min(0, np.min(preis)), None)
     zone, x = ZoneInfo(TZ), ap4.index.tz_convert(TZ)
     axes[3].set_xlim(x[0], x[-1]+pd.Timedelta(minutes=15))
     axes[3].xaxis.set_major_locator(mdates.DayLocator(tz=zone, interval=1 if len(x) <= 800 else 2))
     axes[3].xaxis.set_major_formatter(lambda t, _: f"{WOCHENTAG[mdates.num2date(t, zone).weekday()]} {mdates.num2date(t, zone):%d.%m.}")
     fig.align_ylabels(axes)
-    fig.legend([alt, neu], ["AP4 (ohne Flexibilität)", "AP5 (alle Maßnahmen)"], loc="outside upper center", ncol=2, frameon=False)
+    fig.legend([alt, neu], ["AP4 (ohne Flexibilität)", neu_name], loc="outside upper center", ncol=2, frameon=False)
+    save(fig, path)
+
+
+def ap7_sensitivitaet(tabelle, path):
+    """Je Fall Kosten der Referenz und der Optimierung als waagerechte Balken, Einsparung als Zahl; nach Gruppe."""
+    gruppen = list(dict.fromkeys(tabelle.Gruppe))
+    fig, axes = wordgrafik(len(gruppen), 1, 11, sharex=True, height_ratios=[(tabelle.Gruppe == g).sum() for g in gruppen])
+    rechts = tabelle[["Referenz [EUR]", "Optimiert [EUR]"]].max().max()
+    for ax, gruppe in zip(axes, gruppen):
+        t = tabelle[tabelle.Gruppe == gruppe]
+        y = np.arange(len(t))
+        ref = ax.barh(y-.19, t["Referenz [EUR]"], height=.36, color=AP4_GRAU, label="Referenz (AP4, Stufe 5)")
+        opt = ax.barh(y+.19, t["Optimiert [EUR]"], height=.36, color=AP5_BLAU, label="AP7 optimiert")
+        for i, (a, b) in enumerate(zip(t["Referenz [EUR]"], t["Optimiert [EUR]"])):
+            ax.text(max(a, b)+rechts*.015, i, komma(a-b, 0), va="center", color=TEXT)
+        ax.set_yticks(y, t.Fall)
+        ax.set_ylim(len(t)-.45, -.55)
+        ax.set_ylabel(gruppe)
+        ax.grid(False, axis="y")
+    axes[-1].set_xlim(0, rechts*1.13)
+    axes[-1].set_xlabel("Kosten (Euro/Jahr); Zahl: Einsparung durch AP7 (Euro/Jahr)")
+    axes[-1].xaxis.set_major_formatter(lambda x, _: komma(x))
+    fig.align_ylabels(axes)
+    fig.legend(handles=[ref, opt], loc="outside upper center", ncol=2, frameon=False)
     save(fig, path)
 
 

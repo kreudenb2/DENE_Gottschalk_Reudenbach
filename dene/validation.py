@@ -8,7 +8,7 @@ def validate_scenario(q, config, sollwerte=None):
     """Bilanz-, Grenz- und Zustandsprüfungen einer simulierten Stufe.
 
     Ohne sollwerte gelten die Werte des Jahreslaufs. Kürzere Zeiträume (AP5) übergeben
-    ev_kwh und battery_initial_kwh.
+    ev_kwh und battery_initial_kwh; AP7 zusätzlich ev_soc_begin_kwh und ev_soc_end_kwh.
     """
     c = Checks()
     e = config["ev"]
@@ -82,8 +82,8 @@ def validate_scenario(q, config, sollwerte=None):
         untere, obere = f["ev_reserve_share"]*f["ev_capacity_kwh"], f["ev_capacity_kwh"]
         c.add("EV-Mindestreserve", float(nach_fahrt.min()), untere, nach_fahrt.min() >= untere-tol)
         c.add("EV-Kapazität", float(q.ev_soc_end_kwh.max()), obere, q.ev_soc_end_kwh.max() <= obere+tol)
-        for name, wert in [("Beginn", q.ev_soc_begin_kwh.iloc[0]), ("Ende", q.ev_soc_end_kwh.iloc[-1])]:
-            c.near("EV-Ladestand "+name, wert, f["ev_start_share"]*obere, tol)
+        for name, wert, key in [("Beginn", q.ev_soc_begin_kwh.iloc[0], "ev_soc_begin_kwh"), ("Ende", q.ev_soc_end_kwh.iloc[-1], "ev_soc_end_kwh")]:
+            c.near("EV-Ladestand "+name, wert, soll.get(key, f["ev_start_share"]*obere), tol)
     if "room_end_k" in q:
         verlust = q.heat_reference_kwh+q.heat_extra_loss_kwh
         residual("Wärmebilanz Gebäude", f["building_kwh_k"]*(q.room_end_k-q.room_begin_k)-q.space_heat_kwh+verlust)

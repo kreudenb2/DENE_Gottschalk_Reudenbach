@@ -46,6 +46,8 @@ def load_config():
                    "module3_high_ct_kwh": e.MODUL3_HOCH_CT_KWH, "low_hours": tuple(e.MODUL3_NIEDRIG_H),
                    "high_hours": tuple(e.MODUL3_HOCH_H), "module3_from": e.MODUL3_AB, "vat": e.UMSATZSTEUER,
                    "export_ct_kwh": e.EINSPEISEVERGUETUNG_CT_KWH, "pv_lcoe_ct_kwh": e.PV_GESTEHUNGSKOSTEN_CT_KWH},
+        "opt": {"grid_limit_kw": e.AP7_NETZGRENZE_KW, "grid_limits_kw": tuple(e.AP7_NETZGRENZEN_VERGLEICH_KW),
+                "plot_limit_kw": e.AP7_NETZGRENZE_GRAFIK_KW, "lcoe_range_ct_kwh": tuple(e.AP7_LCOE_SPANNE_CT_KWH)},
     }
     validate_config(c)
     return c
@@ -123,3 +125,15 @@ def validate_config(c):
     if not isinstance(f["grid_charging"], bool) or f["cheap_share"] > 1:
         raise ValueError("NETZLADEN_AKTIV benötigt True/False, GUENSTIG_ANTEIL einen Wert zwischen 0 und 1")
     validate_tariff(c["tariff"])
+    o = c["opt"]
+    for wert in (o["grid_limit_kw"], o["plot_limit_kw"], *o["grid_limits_kw"]):
+        pruefe_netzgrenze(wert)
+    if len(o["lcoe_range_ct_kwh"]) != 2 or not all(isinstance(x, (int, float)) and 0 <= x < math.inf for x in o["lcoe_range_ct_kwh"]):
+        raise ValueError("AP7_LCOE_SPANNE_CT_KWH braucht zwei endliche, nichtnegative Werte (niedrig, hoch)")
+
+
+def pruefe_netzgrenze(wert):
+    """Netzgrenze in kW: None oder eine endliche Zahl über 0."""
+    if wert is not None and (isinstance(wert, bool) or not isinstance(wert, (int, float)) or not 0 < wert < math.inf):
+        raise ValueError(f"Netzgrenze '{wert}' ist unzulässig; erlaubt: keine Angabe oder eine Zahl über 0 kW")
+    return wert

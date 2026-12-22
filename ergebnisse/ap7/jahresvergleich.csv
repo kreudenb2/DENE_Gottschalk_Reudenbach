@@ -1,0 +1,3 @@
+﻿Fall,Energie [EUR],Netzentgelt Arbeitspreis [EUR],Abgaben und Vertrieb [EUR],Grundpreis abzüglich Pauschale [EUR],Umsatzsteuer [EUR],Einspeisevergütung [EUR],Kosten [EUR],Netzbezug [kWh],Einspeisung [kWh],Autarkie [%],Netzspitze [kW],Batterie Ende [kWh],EV Ende [kWh],Raumtemperatur Ende [°C]
+Referenz AP4,653.2495,340.6909,651.8741,49.5000,322.1097,-462.5944,1554.8298,5799.5912,5641.3956,46.2490,16.4287,0.0000,,20.0000
+AP7 optimiert,411.2131,201.1908,555.6144,49.5000,231.3285,-415.2387,1033.6081,4943.1885,5063.8864,52.7886,18.9240,0.0000,55.3000,20.0000

@@ -1,6 +1,6 @@
 # DeNe – Stromkosten eines Einfamilienhauses
 
-Hochschulprojekt DeNe: Stromflüsse eines Einfamilienhauses im Jahr 2025 in Viertelstunden. Haushalt, PV, Batterie, Wärmepumpe, Elektrofahrzeug und Heizstab kommen stufenweise hinzu. Darauf bauen Flexibilität (AP5) und Kosten (AP6) auf; die Optimierung (AP7) folgt.
+Hochschulprojekt DeNe: Stromflüsse eines Einfamilienhauses im Jahr 2025 in Viertelstunden. Haushalt, PV, Batterie, Wärmepumpe, Elektrofahrzeug und Heizstab kommen stufenweise hinzu. Darauf bauen Flexibilität (AP5), Kosten (AP6) und die Optimierung (AP7) auf.
 
 ## Installation
 
@@ -29,6 +29,7 @@ Unter Windows in allen folgenden Befehlen `.venv/bin/python` durch `.venv\Script
 .venv/bin/python -m dene ansicht --von 2025-07-21 --bis 2025-07-27  # sechs Stufen für einen Zeitraum
 .venv/bin/python -m dene ap5                                     # AP5: drei Beispielwochen mit Flexibilität, rund 10 s
 .venv/bin/python -m dene ap6                                     # AP6: Kosten für alle Tarife und Varianten, rund 5 s
+.venv/bin/python -m dene ap7                                     # AP7: Optimierung, Jahr, Wochen, Sensitivitäten, rund 70 s
 .venv/bin/python -m unittest discover -s tests -v                # Tests, auch mit der echten Mappe
 ```
 
@@ -39,6 +40,7 @@ Dieselben Befehle unter Windows:
 .venv\Scripts\python -m dene ansicht --von 2025-07-21 --bis 2025-07-27
 .venv\Scripts\python -m dene ap5
 .venv\Scripts\python -m dene ap6
+.venv\Scripts\python -m dene ap7
 .venv\Scripts\python -m unittest discover -s tests -v
 ```
 
@@ -75,6 +77,22 @@ Dieselben Befehle unter Windows:
 
 `ap6` liest nur die gespeicherten Ergebnisse aus AP4 und AP5. Der Lauf ganz ohne Angaben rechnet alle Kombinationen und schreibt nach `ergebnisse/ap6/` und `ergebnisse/grafiken/`, mit Angaben nach `ergebnisse/ansichten/ap6/` (nicht versioniert).
 
+### AP7 mit eigenen Angaben
+
+```bash
+.venv/bin/python -m dene ap7 --woche winter --netzgrenze 6
+.venv/bin/python -m dene ap7 --tarif fest --modul modul1
+```
+
+| Angabe | Erlaubt | Ohne Angabe |
+| --- | --- | --- |
+| `--woche` | `sommer`, `winter`, `uebergang`; nur diese Woche, kein Jahr | drei Wochen und Jahr |
+| `--tarif` | `dynamisch`, `fest` | `dene/eingaben.py` |
+| `--modul` | `standard`, `modul1`, `modul1+3` | `dene/eingaben.py` |
+| `--netzgrenze` | Zahl über 0 in kW | `AP7_NETZGRENZE_KW` (keine Grenze) |
+
+`ap7` liest die Mappe sowie die gespeicherten Ergebnisse aus AP4 und AP5 und optimiert mit einem LP im rollierenden Horizont (Verfahren in [docs/schnittstelle.md](docs/schnittstelle.md)). Der Lauf ganz ohne Angaben rechnet Jahr, drei Wochen, Netzgrenzen und Sensitivitäten und schreibt nach `ergebnisse/ap7/` und `ergebnisse/grafiken/`, mit Angaben nach `ergebnisse/ansichten/ap7/` (nicht versioniert). Ist eine Netzgrenze nicht einzuhalten, meldet `ap7` den ersten Planzeitpunkt.
+
 ### AP1
 
 AP1 besteht aus drei eigenständigen Skripten. Sie schreiben ihre PNG nach `ergebnisse/grafiken/`:
@@ -97,7 +115,7 @@ grep -rn "INPUT:" dene AP1
 
 Windows: `Select-String -Path dene\*.py, AP1\*.py -Pattern "INPUT:"`
 
-Werte, Einheiten und Quellen: [docs/parameter.md](docs/parameter.md). Nach einer Änderung `python -m dene jahr` erneut ausführen, danach `ap5` und `ap6`. Die Werte im Abschnitt „Flexibilität AP5“ brauchen nur `ap5` und `ap6`, die im Abschnitt „Kosten AP6“ nur `ap6`.
+Werte, Einheiten und Quellen: [docs/parameter.md](docs/parameter.md). Nach einer Änderung `python -m dene jahr` erneut ausführen, danach `ap5`, `ap6` und `ap7`. Die Werte im Abschnitt „Flexibilität AP5“ brauchen nur `ap5` bis `ap7`, die im Abschnitt „Kosten AP6“ nur `ap6` und `ap7`, die im Abschnitt „Optimierung AP7“ nur `ap7`.
 
 ## Ordner
 
@@ -113,7 +131,8 @@ Werte, Einheiten und Quellen: [docs/parameter.md](docs/parameter.md). Nach einer
 | `ergebnisse/ap4/` | je Stufe `quarter.csv` und `daily.csv`, `kennzahlen.csv`, `bilanzpruefung.csv`, `stufen.md` |
 | `ergebnisse/ap5/` | `kennzahlen.csv`, `fahrplaene_*.csv`, `ev_naechte.csv`, `bilanzpruefung.csv`, `ap5_bericht.md` |
 | `ergebnisse/ap6/` | `jahreskosten.csv`, `modul2_vergleich.csv`, `wochenkosten.csv`, `ap1_vergleich.csv`, `ap6_bericht.md` |
-| `ergebnisse/grafiken/` | `ap3_jahr`, `ap4_jahr`, `ap4_sommertag`, `ap4_kompakt`, `ap5_*`, `ap6_*` (SVG, PNG 300 dpi), AP1-Grafiken |
+| `ergebnisse/ap7/` | `jahresvergleich.csv`, `wochenvergleich.csv`, `netzgrenze.csv`, `sensitivitaet.csv`, `bilanzpruefung.csv`, `ap7_bericht.md` |
+| `ergebnisse/grafiken/` | `ap3_jahr`, `ap4_jahr`, `ap4_sommertag`, `ap4_kompakt`, `ap5_*`, `ap6_*`, `ap7_*` (SVG, PNG 300 dpi), AP1-Grafiken |
 
 ## Arbeitspakete
 
@@ -125,7 +144,7 @@ Werte, Einheiten und Quellen: [docs/parameter.md](docs/parameter.md). Nach einer
 | AP4 | Sechs kumulative Stufen, Bilanzprüfung | `dene/simulation.py`, `validation.py` | `ergebnisse/ap4/`, `grafiken/ap4_*` |
 | AP5 | Fahrpläne für Wärmepumpe, EV und Batterie in drei Beispielwochen | `dene/flexibilitaet.py` | `ergebnisse/ap5/`, `grafiken/ap5_*` |
 | AP6 | Kosten mit dynamischem und festem Tarif, § 14a Modul 1, 2 und 3 | `dene/kosten.py` | `ergebnisse/ap6/`, `grafiken/ap6_*` |
-| AP7 | Optimierung: offen | – | – |
+| AP7 | Kostenminimale Fahrpläne: LP mit rollierendem Horizont, Netzgrenzen, Sensitivitäten | `dene/optimierung.py` | `ergebnisse/ap7/`, `grafiken/ap7_*` |
 
 Gemeinsam genutzt: `dene/__main__.py` (Einstieg), `eingaben.py`, `config.py`, `views.py`, `plotting.py`, `reporting.py`.
 

@@ -1,6 +1,6 @@
 """Alle Werte, die Nutzer ändern dürfen; jede Eingabe trägt einen INPUT-Kommentar.
 
-Nach einer Änderung neu rechnen mit: python -m dene jahr, danach ap5 und ap6
+Nach einer Änderung neu rechnen mit: python -m dene jahr, danach ap5, ap6 und ap7
 """
 import math
 
@@ -131,3 +131,13 @@ UMSATZSTEUER = 0.19
 EINSPEISEVERGUETUNG_CT_KWH = 8.20
 # INPUT: PV-Gestehungskosten, nur getrennt ausgewiesen [ct/kWh]
 PV_GESTEHUNGSKOSTEN_CT_KWH = 5.10
+
+# --- Optimierung AP7: wirkt nur auf python -m dene ap7 ---
+# INPUT: Netzgrenze für den Netzbezug [kW]; None = keine Grenze
+AP7_NETZGRENZE_KW = None
+# INPUT: Netzgrenzen für den Vergleich der Netzspitze [kW]
+AP7_NETZGRENZEN_VERGLEICH_KW = (11, 8, 6)
+# INPUT: Netzgrenze der AP7-Fahrweise in der Grafik der Winterwoche [kW]
+AP7_NETZGRENZE_GRAFIK_KW = 6
+# INPUT: PV-Gestehungskosten für die Sensitivität, niedrig und hoch [ct/kWh]; Mitte: PV_GESTEHUNGSKOSTEN_CT_KWH
+AP7_LCOE_SPANNE_CT_KWH = (4.10, 6.90)

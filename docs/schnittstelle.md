@@ -61,3 +61,25 @@ Dateien in `ergebnisse/ap5/`: `kennzahlen.csv` (Tabelle je Woche und Fall), `fah
 - Day-Ahead-Preise des Folgetags sind weiter erst ab 13:00 Uhr bekannt, die Zonen von Modul 3 immer.
 - Endstände von Batterie und Gebäude sind in den Kosten nicht enthalten und getrennt zu vergleichen.
 - PV-Gestehungskosten sind vom Fahrplan unabhängig und gehören nicht in die Zielgröße.
+
+## AP7: Optimierung
+
+`dene/optimierung.py` minimiert die AP6-Kosten mit einem linearen Programm (LP) in einem rollierenden Horizont, gelöst mit `scipy.optimize.linprog(method="highs")`. Zeitbasis UTC, Schnittpunkte nach Ortszeit:
+
+- Der erste Plan reicht vom Beginn bis 24 Uhr. Danach wird täglich um 13:00 Uhr bis zum Ende des Folgetags geplant (35 h, an Umstellungstagen 34 oder 36 h) und bis 13:00 Uhr des Folgetags umgesetzt. Am Ende des Zeitraums endet auch der Horizont.
+- Variablen je Viertelstunde in kWh, alle ≥ 0: Bezug, Einspeisung, Batterieladung und -entladung, EV-Ladung, WP-Strom, Endstände von Batterie, EV und Raumtemperatur über 20 °C (θ).
+- Ziel: Σ Bezug · max(Bezugspreis brutto, Vergütung + 0,01 ct/kWh) − Σ Einspeisung · Vergütung + EV-Fehlmenge bis 70 % am Horizontende · mittlerer Bezugspreis des Horizonts + Zuschläge (Laden linear 0 bis 1e−6, Entladen 1e−6 EUR/kWh). Der Grundpreis kommt fest dazu; bewertet wird mit dem echten Preis.
+- Bilanz: PV + Bezug + Entladung = Haushalt + EV + WP + Ladung + Einspeisung; Einspeisung ≤ PV, Entladung ≤ Haushalt + EV + WP (keine Batterieeinspeisung).
+- Batterie: 0 bis 7,5 kWh, je 4,6 kW, Wirkungsgrade wie AP4. EV: Laden nur bei Anwesenheit wie AP5, höchstens 11 kW; die Fahrt wird um 18:00 Uhr abgebucht; danach 40 bis 100 %, werktags um 07:00 Uhr mindestens 70 %; Start 70 %.
+- Gebäude: θ(t) = (1 − H · 0,25 h / C) · θ(t−1) + (COP · WP − Raumwärme(t)) / C mit C = 12,95 kWh/K und H aus AP5, 0 ≤ θ ≤ 2,2 K; WP höchstens 2,72 kW, nur an Heiztagen; Heizstab aus. Optional Bezug ≤ Netzgrenze · 0,25 h.
+- Umsetzung: Jeder Abschnitt läuft durch `simulate(..., "AP4_5_heizstab")` mit Wärme und EV aus dem Plan, `netzladung` = geplante Ladung über den geplanten PV-Überschuss hinaus und `entladesperre` = geplanter Batteriestand − 1e−7 kWh. Der echte Batteriestand startet den nächsten Plan. Bewertet wird mit `kosten()`, geprüft mit `validate_scenario()` (Soll-Ladestände des EV über `sollwerte`).
+
+| Funktion | Ergebnis |
+| --- | --- |
+| `grundlage(q, heat, ev, h_kw_k, config, tarif, modul, pv_plan)` | Arrays für das LP; `pv_plan` ersetzt die PV im Plan (Prognosefehler) |
+| `abschnitte(q)` | (Planbeginn, Umsetzung bis, Horizont bis) als Indizes |
+| `plane(g, a, h, start, config, netzgrenze_kw, ev_ende)` | LP-Lösung je Variable; unlösbar → `ValueError` mit Zeitpunkt und Netzgrenze |
+| `optimiere(g, config, start, netzgrenze_kw, ev_ende)` | Viertelstunden wie `simulate()` plus Raumzustand, und die Bilanzprüfung |
+| `sensitivitaeten(jahr, referenz, config, tarif, modul, lcoe, rechne)` | Tabelle Referenz / optimiert / Einsparung je Fall |
+
+`python -m dene ap7` ohne Angaben schreibt nach `ergebnisse/ap7/`: `jahresvergleich.csv`, `wochenvergleich.csv`, `netzgrenze.csv`, `sensitivitaet.csv`, `bilanzpruefung.csv` und `ap7_bericht.md`, dazu `grafiken/ap7_winterwoche` und `ap7_sensitivitaet`. Mit `--woche`, `--tarif`, `--modul` oder `--netzgrenze` nur die Wochen (mit `--woche` eine) und das Jahr nach `ergebnisse/ansichten/ap7/`. Vorher müssen `jahr` und `ap5` gelaufen sein. `simulate()`, die AP5-Fahrpläne und die Ergebnisse aus AP2 bis AP6 bleiben unverändert.
