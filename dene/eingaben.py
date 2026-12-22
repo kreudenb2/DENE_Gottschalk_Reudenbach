@@ -1,6 +1,6 @@
 """Alle Werte, die Nutzer ändern dürfen; jede Eingabe trägt einen INPUT-Kommentar.
 
-Nach einer Änderung neu rechnen mit: python -m dene jahr
+Nach einer Änderung neu rechnen mit: python -m dene jahr, danach ap5 und ap6
 """
 import math
 
@@ -83,3 +83,51 @@ NETZLADEN_AKTIV = True
 PREISBESTANDTEILE_CT_KWH = 22.26
 # INPUT: Anteil der Viertelstunden eines Tages, die als günstig gelten [-]
 GUENSTIG_ANTEIL = 0.25
+
+# --- Kosten AP6: wirkt nur auf python -m dene ap6; alle Preise netto ---
+# INPUT: Tarif, Day-Ahead je Viertelstunde oder fest [dynamisch/fest]
+TARIF = "dynamisch"
+# INPUT: Netzentgeltvariante nach § 14a EnWG [standard/modul1/modul1+3]
+MODUL_14A = "modul1+3"
+# INPUT: Energiepreis im festen Tarif [ct/kWh]
+ENERGIE_FEST_CT_KWH = 11.39
+# INPUT: Vertrieb und Marge [ct/kWh]
+VERTRIEB_CT_KWH = 4.45
+# INPUT: Messstellenbetrieb [ct/kWh]
+MESSSTELLENBETRIEB_CT_KWH = 0.48
+# INPUT: Konzessionsabgabe [ct/kWh]
+KONZESSIONSABGABE_CT_KWH = 1.60
+# INPUT: KWKG-Umlage [ct/kWh]
+KWKG_UMLAGE_CT_KWH = 0.28
+# INPUT: Umlage für besondere Netznutzung [ct/kWh]
+BESONDERE_NETZNUTZUNG_CT_KWH = 1.56
+# INPUT: Offshore-Netzumlage [ct/kWh]
+OFFSHORE_UMLAGE_CT_KWH = 0.82
+# INPUT: Stromsteuer [ct/kWh]
+STROMSTEUER_CT_KWH = 2.05
+# INPUT: Netzentgelt RheinNetz, Grundpreis [EUR/a]
+NETZ_GRUNDPREIS_EUR = 160.0
+# INPUT: Netzentgelt RheinNetz, Arbeitspreis [ct/kWh]
+NETZ_ARBEITSPREIS_CT_KWH = 5.77
+# INPUT: Modul 1, pauschale Entlastung [EUR/a]
+MODUL1_PAUSCHALE_EUR = 110.50
+# INPUT: Modul 2, Grundpreis des eigenen Zählers [EUR/a]
+MODUL2_GRUNDPREIS_EUR = 0.0
+# INPUT: Modul 2, Arbeitspreis [ct/kWh]
+MODUL2_ARBEITSPREIS_CT_KWH = 2.31
+# INPUT: Modul 3, Arbeitspreis Niedriglast [ct/kWh]
+MODUL3_NIEDRIG_CT_KWH = 1.73
+# INPUT: Modul 3, Arbeitspreis Hochlast [ct/kWh]
+MODUL3_HOCH_CT_KWH = 10.34
+# INPUT: Modul 3, Niedriglast von und bis (exklusiv), Ortszeit [h]; 23:45 bis 05:45 Uhr
+MODUL3_NIEDRIG_H = (23.75, 5.75)
+# INPUT: Modul 3, Hochlast von und bis (exklusiv), Ortszeit [h]; 18:00 bis 20:15 Uhr
+MODUL3_HOCH_H = (18.0, 20.25)
+# INPUT: Modul 3 gilt ab [JJJJ-MM-TT]; vorher Arbeitspreis ohne Zonen
+MODUL3_AB = "2025-04-01"
+# INPUT: Umsatzsteuer auf den Bezug [-]
+UMSATZSTEUER = 0.19
+# INPUT: Einspeisevergütung, Teileinspeisung bis 10 kWp, Inbetriebnahme 2023 [ct/kWh]
+EINSPEISEVERGUETUNG_CT_KWH = 8.20
+# INPUT: PV-Gestehungskosten, nur getrennt ausgewiesen [ct/kWh]
+PV_GESTEHUNGSKOSTEN_CT_KWH = 5.10

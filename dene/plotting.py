@@ -21,6 +21,10 @@ plt.rcParams.update({"font.size": 9, "axes.spines.top": False, "axes.spines.righ
 
 SOMMERTAG = "2025-07-22"
 AP4_GRAU, AP5_BLAU, TEXT = "#9a9a9a", "#1f5fa8", "#333333"
+# Bestandteile der Kosten: feste Reihenfolge, benachbarte Farben bei Farbfehlsichtigkeit unterscheidbar.
+KOSTEN_FARBEN = {"Energie": "#257de0", "Netzentgelt": "#f47230", "Abgaben und Vertrieb": "#00b894", "Grundpreis": "#f2a600",
+                 "Umsatzsteuer": "#ee7fac", "Einspeisevergütung": "#008a17"}
+PREISTAG = "2025-12-03"
 WOCHENTAG = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
 
 
@@ -239,6 +243,53 @@ def ap4_kompakt(results, path, tag=SOMMERTAG):
     for ax in axes[:, 0]: ax.set_ylabel("Leistung (kW)")
     for ax in axes[1]: ax.set_xlabel("Uhrzeit")
     fig.legend([netz, pv], ["Netzbezug", "PV-Erzeugung"], loc="outside upper center", ncol=2, frameon=False)
+    save(fig, path)
+
+
+def ap6_jahreskosten(tabelle, path):
+    """Jahreskosten der sechs Stufen: Bestandteile gestapelt, Vergütung negativ, Summe als Punkt."""
+    fig, ax = wordgrafik(1, 1, 7.8)
+    unten = np.zeros(len(tabelle))
+    for name, farbe in KOSTEN_FARBEN.items():
+        werte = tabelle[next(k for k in tabelle if k.startswith(name))].to_numpy()
+        verguetung = name == "Einspeisevergütung"
+        ax.bar(range(len(tabelle)), werte, bottom=0 if verguetung else unten, width=.46, color=farbe, ec="white", lw=.8, label=name)
+        unten += 0 if verguetung else werte
+    summe = tabelle["Kosten [EUR]"].to_numpy()
+    ax.axhline(0, color=TEXT, lw=.8)
+    ax.plot(range(len(tabelle)), summe, "o", ms=6, color=TEXT, mec="white", mew=1, label="Gesamtkosten")
+    for i, wert in enumerate(summe):
+        ax.annotate(komma(wert, 0), (i, wert), xytext=(18, 0), textcoords="offset points", va="center",
+                    color=TEXT, bbox={"fc": "white", "ec": "none", "pad": .6})
+    ax.set_xticks(range(len(tabelle)), ["Haushalt", "+ PV", "+ Batterie", "+ Wärme-\npumpe", "+ Elektro-\nfahrzeug", "+ Heizstab"])
+    ax.set_xlim(-.45, len(tabelle)-.3)
+    ax.grid(False, axis="x")
+    ax.set_ylabel("Kosten (Euro/Jahr)")
+    punkt, *balken = ax.get_legend_handles_labels()[0]
+    fig.legend(handles=[*balken, punkt], loc="outside upper center", ncol=4, frameon=False, handlelength=1.3, handletextpad=.5, columnspacing=1.2)
+    save(fig, path)
+
+
+def ap6_preisverlauf(q, preise, path, tag=PREISTAG):
+    """Ein Tag: Bezugspreis netto aus drei Bestandteilen, darunter der Netzbezug."""
+    q = select_period(q, local_period(tag, tag))
+    p = preise.loc[q.index]
+    fig, axes = wordgrafik(2, 1, 7.8, sharex=True, height_ratios=[1.6, 1])
+    summe = p[["energie", "netzentgelt", "abgaben"]].cumsum(axis=1)
+    flaechen = []
+    for name, spalte in reversed(list(zip(KOSTEN_FARBEN, summe))):     # höchste Summe zuerst, der Rest liegt darüber
+        flaechen.insert(0, stufen(axes[0], q, summe[spalte], flaeche=True, color=KOSTEN_FARBEN[name], label=name))
+        stufen(axes[0], q, summe[spalte], color="white", lw=.8)
+    stufen(axes[1], q, q.grid_import_kwh/DT, flaeche=True, color=COLORS["grid_import"])
+    axes[0].set_ylabel("Bezugspreis\n(ct/kWh, netto)")
+    axes[1].set_ylabel("Netzbezug\n(kW)")
+    axes[1].set_xlabel("Uhrzeit")
+    for ax in axes: ax.set_ylim(0, None)
+    stunden = pd.date_range(q.index[0], periods=9, freq="3h")
+    axes[1].set_xlim(stunden[0], stunden[-1])
+    axes[1].set_xticks(stunden, [str(3*i) for i in range(9)])
+    fig.align_ylabels(axes)
+    fig.legend(handles=flaechen, loc="outside upper center", ncol=3, frameon=False)
     save(fig, path)
 
 

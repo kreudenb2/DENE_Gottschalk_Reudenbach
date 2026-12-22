@@ -11,7 +11,7 @@ from dene.importer import expected_index, TZ, import_workbook
 from dene.simulation import simulate, heat_demand, ev_schedule, scenario_daily
 from dene.validation import validate_scenario
 from dene.views import local_period
-from dene.tariffs import spot_value_eur, require_tariff_decisions
+from dene.tariffs import spot_value_eur
 from dene.reporting import write_json
 
 
@@ -129,8 +129,10 @@ class Models(unittest.TestCase):
         for group,key,value in [('battery','eta_charge',1.2),('ev','home_share',1.1),('pv','kwp',-1)]:
             c=copy.deepcopy(self.c); c[group][key]=value
             with self.subTest(key=key),self.assertRaises(ValueError): validate_config(c)
-    def test_missing_tariff_decisions(self):
-        with self.assertRaisesRegex(ValueError,'AP6'): require_tariff_decisions(self.c,['pv'])
+    def test_unknown_tariff_decisions(self):
+        for key in ('name','module'):
+            c=copy.deepcopy(self.c); c['tariff'][key]=None
+            with self.subTest(key=key),self.assertRaisesRegex(ValueError,'erlaubt'): validate_config(c)
     def test_json_is_standard_no_nan(self):
         with tempfile.TemporaryDirectory() as d:
             p=Path(d)/'x.json'; write_json(p,{'x':float('nan'),'y':pd.NaT})

@@ -1,4 +1,4 @@
-# Schnittstelle für AP5 und AP6
+# Schnittstelle für AP5 bis AP7
 
 `python -m dene jahr` schreibt die Eingaben für AP5 nach `ergebnisse/ap2/`. Zeitachse: 35.040 Viertelstunden, Schlüssel `utc`, `local_time` mit Europe/Berlin-Offset. Energien in kWh je 0,25 h; Leistung = Energie / 0,25 h; COP und Wirkungsgrade dimensionslos.
 
@@ -36,6 +36,28 @@
 
 Dateien in `ergebnisse/ap5/`: `kennzahlen.csv` (Tabelle je Woche und Fall), `fahrplaene_<woche>.csv` (Viertelstunden aller fünf Fälle, Spalte `fall`), `ev_naechte.csv` (Entscheidung und Grund je Nacht), `bilanzpruefung.csv`. `ap5_flexibility.json` beschreibt weiterhin die Grenzen aus AP4; die zusätzlichen Grenzen stehen in [parameter.md](parameter.md).
 
-## AP6
+## AP6: Kosten
 
-Gleiche Zeitachse. Die Kosten in AP5 sind vorläufig: Netzbezug × (Day-Ahead + 22,26 ct/kWh) netto, ohne Einspeisevergütung, Grundpreis und Verschleiß. Spotbewertung mit `dene/tariffs.py`: kWh × EUR/MWh / 1000 = EUR. Bezugstarif, Messkonzept, §-14a-Modul und Einspeisevergütung stehen in `TARIF` in `dene/config.py` und sind noch festzulegen. `require_tariff_decisions` bricht ab, solange sie fehlen.
+`dene/kosten.py` bewertet gespeicherte oder neu gerechnete Viertelstunden. Preise netto in ct/kWh, Energien in kWh:
+
+- Bezugspreis(t) = Energie(t) + Netzentgelt(t) + Abgaben
+- Bezug = (1 + USt) · (Σ Netzbezug(t) · Bezugspreis(t) / 100 + (Grundpreis − Modul-1-Pauschale) · Tage/365)
+- Kosten = Bezug − Σ Einspeisung(t) · Vergütung / 100
+
+| Funktion | Ergebnis |
+| --- | --- |
+| `bezugspreis(q, config, tarif, modul)` | je Viertelstunde `energie`, `netzentgelt`, `abgaben`, `bezugspreis` |
+| `kosten(q, config, tarif, modul)` | alle Bestandteile in EUR; Vergütung negativ, die Summe ergibt `Kosten [EUR]` |
+| `kosten_modul2(ap4, config, tarif)` | Näherung mit eigenem Zähler für Wärmepumpe und EV |
+
+`q` braucht nur einen UTC-Index sowie `spot_eur_mwh`, `grid_import_kwh` und `grid_export_kwh`, bei `bezugspreis()` nur den Index und `spot_eur_mwh`. Ohne `tarif` und `modul` gelten die Werte aus `eingaben.py`. Der Zeitraum muss lückenlos sein; gezählt werden Kalendertage nach Ortszeit.
+
+`python -m dene ap6` liest nur `ergebnisse/ap4` und `ergebnisse/ap5`. Dateien in `ergebnisse/ap6/`: `jahreskosten.csv`, `modul2_vergleich.csv`, `wochenkosten.csv`, `ap1_vergleich.csv`, `ap6_bericht.md`. Die Kosten in `ergebnisse/ap5/kennzahlen.csv` bleiben die vorläufigen Werte: Netzbezug × (Day-Ahead + 22,26 ct/kWh) netto, ohne Einspeisevergütung und Grundpreis.
+
+## Übergabe an AP7
+
+- Zielgröße: `kosten(simulate(...), config)["Kosten [EUR]"]`. Der Grundpreis hängt nicht vom Fahrplan ab.
+- Preissignal für die Fahrpläne: `bezugspreis(q, config).bezugspreis` mal (1 + USt) für den Bezug, 8,20 ct/kWh für entgangene Einspeisung. Ein Fahrplan lohnt sich nur, wenn er beides berücksichtigt.
+- Day-Ahead-Preise des Folgetags sind weiter erst ab 13:00 Uhr bekannt, die Zonen von Modul 3 immer.
+- Endstände von Batterie und Gebäude sind in den Kosten nicht enthalten und getrennt zu vergleichen.
+- PV-Gestehungskosten sind vom Fahrplan unabhängig und gehören nicht in die Zielgröße.

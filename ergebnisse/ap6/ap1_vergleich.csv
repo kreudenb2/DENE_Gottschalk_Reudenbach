@@ -1,0 +1,6 @@
+﻿Fall,Netzbezug [kWh],Anteil Niedriglast [%],Anteil Hochlast [%],Arbeitspreis im Mittel [ct/kWh],Netzentgelt [EUR/a]
+"AP1: gleichmäßig, Modul 3 ganzjährig",8800.0000,25.0000,9.3750,5.1884,506.0825
+"AP4_5: gleichmäßig, Modul 3 ganzjährig",5799.5912,25.0000,9.3750,5.1884,350.4082
+"AP4_5: Viertelstunden, Modul 3 ganzjährig",5799.5912,29.5840,24.7027,5.7037,380.2925
+"AP4_5: Viertelstunden, Modul 3 ab 2025-04-01",5799.5912,15.2211,15.7402,5.8744,390.1909
+AP4_5: nur Modul 1,5799.5912,0.0000,0.0000,5.7700,384.1364

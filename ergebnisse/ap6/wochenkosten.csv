@@ -1,0 +1,46 @@
+﻿Woche,Tarif,Variante,Fall,Energie [EUR],Netzentgelt Arbeitspreis [EUR],Abgaben und Vertrieb [EUR],Grundpreis abzüglich Pauschale [EUR],Umsatzsteuer [EUR],Einspeisevergütung [EUR],Kosten [EUR]
+sommer,dynamisch,standard,AP4,1.2101,0.7293,1.4206,3.0685,1.2214,-15.7765,-8.1267
+sommer,dynamisch,standard,Nur EV,0.3349,0.2132,0.4153,3.0685,0.7661,-14.9710,-10.1730
+sommer,dynamisch,standard,Nur Wärmepumpe,1.1606,0.7030,1.3695,3.0685,1.1973,-15.4916,-7.9927
+sommer,dynamisch,standard,Nur Batterie,1.2101,0.7293,1.4206,3.0685,1.2214,-15.7765,-8.1267
+sommer,dynamisch,standard,Alles zusammen,0.1630,0.1115,0.2172,3.0685,0.6764,-14.5626,-10.3260
+sommer,dynamisch,modul1,AP4,1.2101,0.7293,1.4206,0.9493,0.8188,-15.7765,-10.6485
+sommer,dynamisch,modul1,Nur EV,0.3349,0.2132,0.4153,0.9493,0.3634,-14.9710,-12.6948
+sommer,dynamisch,modul1,Nur Wärmepumpe,1.1606,0.7030,1.3695,0.9493,0.7947,-15.4916,-10.5145
+sommer,dynamisch,modul1,Nur Batterie,1.2101,0.7293,1.4206,0.9493,0.8188,-15.7765,-10.6485
+sommer,dynamisch,modul1,Alles zusammen,0.1630,0.1115,0.2172,0.9493,0.2738,-14.5626,-12.8478
+sommer,dynamisch,modul1+3,AP4,1.2101,1.2861,1.4206,0.9493,0.9246,-15.7765,-9.9859
+sommer,dynamisch,modul1+3,Nur EV,0.3349,0.0926,0.4153,0.9493,0.3405,-14.9710,-12.8383
+sommer,dynamisch,modul1+3,Nur Wärmepumpe,1.1606,1.2598,1.3695,0.9493,0.9004,-15.4916,-9.8519
+sommer,dynamisch,modul1+3,Nur Batterie,1.2101,1.2861,1.4206,0.9493,0.9246,-15.7765,-9.9859
+sommer,dynamisch,modul1+3,Alles zusammen,0.1630,0.0530,0.2172,0.9493,0.2627,-14.5626,-12.9174
+winter,dynamisch,standard,AP4,24.1695,12.1010,23.5728,3.0685,11.9532,0.0000,74.8649
+winter,dynamisch,standard,Nur EV,21.8289,12.1010,23.5728,3.0685,11.5085,0.0000,72.0796
+winter,dynamisch,standard,Nur Wärmepumpe,23.0200,12.5146,24.3786,3.0685,11.9665,0.0000,74.9483
+winter,dynamisch,standard,Nur Batterie,21.0600,12.3454,24.0489,3.0685,11.4993,0.0000,72.0222
+winter,dynamisch,standard,Alles zusammen,19.0150,12.6338,24.6108,3.0685,11.2724,0.0000,70.6006
+winter,dynamisch,modul1,AP4,24.1695,12.1010,23.5728,0.9493,11.5506,0.0000,72.3431
+winter,dynamisch,modul1,Nur EV,21.8289,12.1010,23.5728,0.9493,11.1059,0.0000,69.5578
+winter,dynamisch,modul1,Nur Wärmepumpe,23.0200,12.5146,24.3786,0.9493,11.5639,0.0000,72.4265
+winter,dynamisch,modul1,Nur Batterie,21.0600,12.3454,24.0489,0.9493,11.0967,0.0000,69.5004
+winter,dynamisch,modul1,Alles zusammen,19.0150,12.6338,24.6108,0.9493,10.8697,0.0000,68.0787
+winter,dynamisch,modul1+3,AP4,24.1695,12.5254,23.5728,0.9493,11.6312,0.0000,72.8482
+winter,dynamisch,modul1+3,Nur EV,21.8289,10.0701,23.5728,0.9493,10.7200,0.0000,67.1411
+winter,dynamisch,modul1+3,Nur Wärmepumpe,23.0200,11.6149,24.3786,0.9493,11.3929,0.0000,71.3557
+winter,dynamisch,modul1+3,Nur Batterie,21.0600,10.7643,24.0489,0.9493,10.7963,0.0000,67.6188
+winter,dynamisch,modul1+3,Alles zusammen,19.0150,8.4159,24.6108,0.9493,10.0683,0.0000,63.0594
+uebergang,dynamisch,standard,AP4,23.9438,11.2945,22.0019,3.0685,11.4586,-3.8711,67.8962
+uebergang,dynamisch,standard,Nur EV,20.8407,10.6547,20.7555,3.0685,10.5107,-3.3885,62.4417
+uebergang,dynamisch,standard,Nur Wärmepumpe,21.4554,10.5434,20.5386,3.0685,10.5651,-3.9235,62.2475
+uebergang,dynamisch,standard,Nur Batterie,22.5291,11.4752,22.3537,3.0685,11.2910,-3.8711,66.8464
+uebergang,dynamisch,standard,Alles zusammen,17.7616,10.0018,19.4835,3.0685,9.5599,-3.2297,56.6457
+uebergang,dynamisch,modul1,AP4,23.9438,11.2945,22.0019,0.9493,11.0560,-3.8711,65.3744
+uebergang,dynamisch,modul1,Nur EV,20.8407,10.6547,20.7555,0.9493,10.1081,-3.3885,59.9198
+uebergang,dynamisch,modul1,Nur Wärmepumpe,21.4554,10.5434,20.5386,0.9493,10.1625,-3.9235,59.7257
+uebergang,dynamisch,modul1,Nur Batterie,22.5291,11.4752,22.3537,0.9493,10.8884,-3.8711,64.3246
+uebergang,dynamisch,modul1,Alles zusammen,17.7616,10.0018,19.4835,0.9493,9.1573,-3.2297,54.1239
+uebergang,dynamisch,modul1+3,AP4,23.9438,11.2945,22.0019,0.9493,11.0560,-3.8711,65.3744
+uebergang,dynamisch,modul1+3,Nur EV,20.8407,10.6547,20.7555,0.9493,10.1081,-3.3885,59.9198
+uebergang,dynamisch,modul1+3,Nur Wärmepumpe,21.4554,10.5434,20.5386,0.9493,10.1625,-3.9235,59.7257
+uebergang,dynamisch,modul1+3,Nur Batterie,22.5291,11.4752,22.3537,0.9493,10.8884,-3.8711,64.3246
+uebergang,dynamisch,modul1+3,Alles zusammen,17.7616,10.0018,19.4835,0.9493,9.1573,-3.2297,54.1239

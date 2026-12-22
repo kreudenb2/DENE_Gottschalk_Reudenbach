@@ -1,9 +1,9 @@
-"""Einstieg: python -m dene jahr | ansicht --von JJJJ-MM-TT --bis JJJJ-MM-TT | ap5 [Optionen]"""
+"""Einstieg: python -m dene jahr | ansicht --von JJJJ-MM-TT --bis JJJJ-MM-TT | ap5 [Optionen] | ap6 [Optionen]"""
 import argparse
 from pathlib import Path
 import sys
 import pandas as pd
-from .config import load_config
+from .config import load_config, pruefe_tarif, TARIFE, MODULE
 from .importer import import_workbook, TZ
 from .quality import check_inputs
 from .simulation import STAGES, heat_demand, ev_schedule, simulate, scenario_daily
@@ -171,8 +171,57 @@ def ap5(args):
     print(f"\nFertig: {len(pruefungen)} Prüfungen bestanden. Ergebnisse in {ziel.relative_to(PROJEKT).as_posix()}")
 
 
+def lade_wochen(ap4):
+    """Gespeicherte AP5-Fahrpläne je Woche und Fall lesen; der Fall AP4 muss zu ergebnisse/ap4 passen."""
+    wochen = {}
+    for woche in WOCHENNAMEN:
+        path = ERGEBNISSE/"ap5"/f"fahrplaene_{woche}.csv"
+        if not path.is_file():
+            raise ValueError(f"{path.relative_to(PROJEKT)} fehlt; zuerst python -m dene ap5 ausführen")
+        q = pd.read_csv(path)
+        q.index = pd.to_datetime(q["utc"], utc=True)
+        wochen[woche] = dict(iter(q.groupby("fall", sort=False)))
+        alt = wochen[woche]["AP4"].grid_import_kwh
+        if (alt-ap4.grid_import_kwh.loc[alt.index]).abs().max() > 1e-4:
+            raise ValueError("ergebnisse/ap5 passt nicht zu ergebnisse/ap4; zuerst python -m dene ap5 ausführen")
+    return wochen
+
+
+def ap6(args):
+    """Kosten aus gespeicherten Ergebnissen. Nur der Lauf ohne Angaben schreibt nach ergebnisse/ap6 und grafiken."""
+    from . import kosten as k
+    from .plotting import ap6_jahreskosten, ap6_preisverlauf, komma
+    config = load_config()
+    t, standard = config["tariff"], args.tarif is None and args.modul is None
+    if args.tarif is not None: t["name"] = args.tarif
+    if args.modul is not None: t["module"] = args.modul
+    pruefe_tarif(t["name"], t["module"])
+    tarife, module = (TARIFE, MODULE) if standard else ((t["name"],), (t["module"],))
+    print("AP6: gespeicherte Ergebnisse lesen …", flush=True)
+    ap4 = lade_ergebnisse()
+    letzte = ap4["AP4_5_heizstab"]
+    wochen = lade_wochen(letzte)
+    tabellen = {"jahreskosten": k.jahreskosten(ap4, config, tarife, module),
+                "modul2_vergleich": k.modul2_vergleich(ap4, config, tarife),
+                "wochenkosten": k.wochenkosten(wochen, config, ("dynamisch",) if standard else tarife, module),
+                "ap1_vergleich": k.ap1_vergleich(letzte, config)}
+    ziel = ordner("ap6" if standard else "ansichten/ap6")
+    for name, tabelle in tabellen.items():
+        csv(tabelle, ziel/f"{name}.csv", False, float_format="%.4f")
+    zahl = lambda x: komma(x, 2)
+    spalten = {"jahreskosten": ["Stufe"], "modul2_vergleich": ["Variante"], "wochenkosten": ["Woche", "Fall"]}
+    for name, index in spalten.items():
+        oben = ["Tarif"] if name == "modul2_vergleich" else ["Tarif", "Variante"]
+        print(f"\n{name}, Kosten in EUR\n"+tabellen[name].pivot_table(k.KOSTEN, index, oben, sort=False).to_string(float_format=zahl))
+    print("\nap1_vergleich, Netzentgelt netto\n"+tabellen["ap1_vergleich"].set_index("Fall").T.to_string(float_format=zahl))
+    if standard:
+        ap6_jahreskosten(k.jahreskosten(ap4, config, ("dynamisch",), ("modul1+3",)), ordner("grafiken")/"ap6_jahreskosten")
+        ap6_preisverlauf(letzte, k.bezugspreis(letzte, config, "dynamisch", "modul1+3"), ordner("grafiken")/"ap6_preisverlauf")
+    print(f"\nFertig: Ergebnisse in {ziel.relative_to(PROJEKT).as_posix()}")
+
+
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="python -m dene", description="DeNe: Stromflüsse eines Einfamilienhauses, AP2 bis AP5")
+    parser = argparse.ArgumentParser(prog="python -m dene", description="DeNe: Stromflüsse und Kosten eines Einfamilienhauses, AP2 bis AP6")
     commands = parser.add_subparsers(dest="befehl", required=True)
     commands.add_parser("jahr", help="Jahreslauf AP2 bis AP4 rechnen")
     view = commands.add_parser("ansicht", help="Sechs Stufen für einen Zeitraum zeichnen, ohne Neurechnung")
@@ -188,9 +237,13 @@ def main(argv=None):
     flex.add_argument("--netzladen", help="an oder aus")
     flex.add_argument("--temperaturband", help="Vorheizen über 20 °C, 0 bis 2,2 K")
     flex.add_argument("--heizstab", help="an oder aus")
+    cost = commands.add_parser("ap6", help="Kosten aus ergebnisse/ap4 und ap5; ohne Angaben alle Tarife und Varianten")
+    cost.add_argument("--tarif", help="dynamisch oder fest")
+    cost.add_argument("--modul", help="standard, modul1 oder modul1+3")
     args = parser.parse_args(argv)
     try:
         if args.befehl == "ap5": ap5(args)
+        elif args.befehl == "ap6": ap6(args)
         else: jahr() if args.befehl == "jahr" else ansicht(args.von, args.bis)
     except (ValueError, OSError, KeyError) as exc:
         print(f"FEHLER: {exc}", file=sys.stderr)
