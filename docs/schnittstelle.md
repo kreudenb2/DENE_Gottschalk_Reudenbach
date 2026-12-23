@@ -1,4 +1,4 @@
-# Schnittstelle für AP5 bis AP7
+# Schnittstelle für AP5 bis AP8
 
 `python -m dene jahr` schreibt die Eingaben für AP5 nach `ergebnisse/ap2/`. Zeitachse: 35.040 Viertelstunden, Schlüssel `utc`, `local_time` mit Europe/Berlin-Offset. Energien in kWh je 0,25 h; Leistung = Energie / 0,25 h; COP und Wirkungsgrade dimensionslos.
 
@@ -83,3 +83,27 @@ Dateien in `ergebnisse/ap5/`: `kennzahlen.csv` (Tabelle je Woche und Fall), `fah
 | `sensitivitaeten(jahr, referenz, config, tarif, modul, lcoe, rechne)` | Tabelle Referenz / optimiert / Einsparung je Fall |
 
 `python -m dene ap7` ohne Angaben schreibt nach `ergebnisse/ap7/`: `jahresvergleich.csv`, `wochenvergleich.csv`, `netzgrenze.csv`, `sensitivitaet.csv`, `bilanzpruefung.csv` und `ap7_bericht.md`, dazu `grafiken/ap7_winterwoche` und `ap7_sensitivitaet`. Mit `--woche`, `--tarif`, `--modul` oder `--netzgrenze` nur die Wochen (mit `--woche` eine) und das Jahr nach `ergebnisse/ansichten/ap7/`. Vorher müssen `jahr` und `ap5` gelaufen sein. `simulate()`, die AP5-Fahrpläne und die Ergebnisse aus AP2 bis AP6 bleiben unverändert.
+
+## AP8: Home Assistant
+
+`dene/ha_schnittstelle.py` verbindet Home Assistant mit dem Modell. Die Integration `homeassistant/config/custom_components/dene` rechnet nicht selbst; sie ruft nur diese Funktionen auf. Home Assistant 2026.12.3 läuft mit Python 3.14 auf musl, dort gibt es matplotlib ≥ 3.9 (kiwisolver, contourpy) nicht als fertiges Paket. Deshalb bietet ein zweiter Container (`python:3.12-slim` mit `requirements.txt`) die Funktionen über HTTP an, nur im internen Docker-Netz.
+
+| Funktion | Ergebnis |
+| --- | --- |
+| `standard()`, `optionen()` | Startwerte und Auswahllisten aus `eingaben.py`, Bereich PV und Batterie 0 bis 15 |
+| `pruefe_einstellungen(e)` | ergänzt fehlende Werte, weist unzulässige und widersprüchliche mit Meldung ab (`ValueError`) |
+| `abgleichen(e, geaendert)` | widerspruchsfreie Einstellungen nach einer Änderung (siehe unten) |
+| `szenario(e, bild=True)` | `kennzahlen` je Variante, `einsparung`, `aktiv`, `reihen` (Viertelstunden), `bild` (PNG) |
+| `sollwert(reihe, jetzt)` | EV, Wärmepumpe, Batterie (+ laden, − entladen) und Heizstab in kW zur Uhrzeit von `jetzt` |
+| `dienst(port=8099)` | HTTP: `GET /optionen`, `POST /abgleichen`, `/szenario`, `/sollwert`; Fehler als `{"fehler": Text}` |
+
+Einstellungen: `woche` (`sommer`, `winter`, `uebergang`), `pv_kwp`, `batterie_kwh`, `wp_modus` (`normal`, `vorheizen`, `optimiert`), `ev_modus` (`sofort`, `intelligent`, `optimiert`), `heizstab`, `netzladen`, `netzgrenze_kw` (`None` oder eine Grenze aus `AP7_NETZGRENZEN_VERGLEICH_KW`), `tarif`, `modul`.
+
+- `szenario()` arbeitet auf einer Kopie der Konfiguration; `eingaben.py` bleibt unverändert. Die Mappe wird einmal geladen, der AP4-Jahreslauf für jede neue Kombination aus PV und Batterie neu gerechnet; er liefert den Batteriestand zu Wochenbeginn (07:00 Uhr). Alle drei Varianten starten damit.
+- Referenz = AP4-Stufe 5. Regeln = AP5 „Alles zusammen“ (Vorheizen, EV intelligent) mit den Schaltern Heizstab und Netzladen. Optimierung = AP7 mit Netzgrenze, Tarif und Modul, EV-Endstand wie Start.
+- Aktive Auswahl: beide Modi `optimiert` ergeben die Optimierung, Vorheizen mit EV intelligent die Regeln; sonst rechnet `flex.rechne()` die gewählten Maßnahmen (EV immer, Wärmepumpe bei Vorheizen, Batterie bei Netzladen). Ohne Maßnahmen ist das Ergebnis gleich der Referenz.
+- `optimiert` gilt nur gemeinsam für Wärmepumpe, EV und Batterie, ohne Heizstab und mit Netzladen; andere Kombinationen weist `pruefe_einstellungen` ab. `abgleichen` setzt nach `optimiert` beide Modi, Heizstab aus und Netzladen an; ein Regelmodus, Heizstab an oder Netzladen aus führt zurück zu Vorheizen und intelligent.
+- `sollwert()` bildet Wochentag und Ortszeit von jetzt auf die Modellwoche ab (Montag 07:00 bis Montag 07:00). Gewählt wird die letzte Viertelstunde, die nicht nach jetzt liegt: Bei einer doppelten Stunde gilt der erste Treffer, bei einer fehlenden die Viertelstunde davor.
+- Das Wochenbild zeichnet `plotting.ap5_woche()`: Referenz grau, aktive Auswahl blau, Preis brutto, bei der Optimierung mit Netzgrenze.
+- Eine Rechnung gleichzeitig (Sperre im Dienst und in der Integration). Die Integration wartet asynchron auf den Dienst und blockiert den Event-Loop nicht.
+

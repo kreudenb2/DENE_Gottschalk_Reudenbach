@@ -7,3 +7,13 @@ __pycache__/
 results*/
 # Ansichten aus "python -m dene ansicht" werden nicht versioniert
 ergebnisse/ansichten/
+# Lokale Einstellungen von Claude Code
+.claude/
+# AP8: von Home Assistant nur configuration.yaml, Dashboard und Integration versionieren;
+# .storage, Datenbank, Logs, secrets.yaml und erzeugte Bilder bleiben lokal
+homeassistant/config/*
+!homeassistant/config/configuration.yaml
+!homeassistant/config/dashboards/
+!homeassistant/config/custom_components/
+homeassistant/config/custom_components/*
+!homeassistant/config/custom_components/dene/
