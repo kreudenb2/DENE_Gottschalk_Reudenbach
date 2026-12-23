@@ -1,0 +1,46 @@
+# AP8: Home Assistant zeigt und bedient das DeNe-Modell (Daten 2025); es werden keine Geräte gesteuert.
+# Start im Ordner homeassistant/: docker compose up -d --build   Stopp: docker compose down
+name: dene
+
+services:
+  homeassistant:
+    image: ghcr.io/home-assistant/home-assistant:2026.12.3
+    container_name: dene-homeassistant
+    restart: unless-stopped
+    environment:
+      TZ: Europe/Berlin
+    ports:
+      - "127.0.0.1:8123:8123"      # nur von diesem Rechner erreichbar
+    volumes:
+      - ./config:/config
+    networks: [extern, intern]
+    depends_on: [rechner]
+
+  # Home Assistant (Python 3.14, musl) kann matplotlib nicht als fertiges Paket laden. Deshalb rechnet
+  # dieser Dienst mit unserer requirements.txt; er ist nur im internen Netz erreichbar, ohne offenen Port.
+  rechner:
+    build:
+      context: ..
+      dockerfile_inline: |
+        FROM python:3.12-slim
+        COPY requirements.txt /tmp/requirements.txt
+        RUN pip install --no-cache-dir -r /tmp/requirements.txt
+    image: dene-rechner:ap8
+    container_name: dene-rechner
+    restart: unless-stopped
+    environment:
+      TZ: Europe/Berlin
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUNBUFFERED: "1"
+    working_dir: /dene
+    command: ["python", "-m", "dene.ha_schnittstelle"]
+    volumes:
+      - ..:/dene:ro
+    read_only: true
+    tmpfs: [/tmp]
+    networks: [intern]
+
+networks:
+  extern: {}
+  intern:
+    internal: true

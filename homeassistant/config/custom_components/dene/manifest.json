@@ -1,0 +1,11 @@
+{
+  "domain": "dene",
+  "name": "DeNe Modell",
+  "codeowners": [],
+  "dependencies": ["http"],
+  "documentation": "https://github.com/kreudenb2/DENE_Gottschalk_Reudenbach/blob/main/homeassistant/README.md",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "requirements": [],
+  "version": "0.8.0"
+}

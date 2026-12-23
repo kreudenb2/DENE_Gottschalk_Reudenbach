@@ -1,0 +1,130 @@
+# AP8: DeNe-Dashboard, nur eingebaute Karten. Ausgelegt für 1920 x 1080 ohne Scrollen.
+# Links Einstellungen, Mitte Kennzahlen, Vergleich und Wochenbild, rechts Sollwerte jetzt und Preise.
+title: DeNe
+views:
+  - title: Modell 2025
+    path: modell
+    icon: mdi:home-lightning-bolt
+    type: sections
+    max_columns: 4
+    sections:
+      # --- Links: Einstellungen ---
+      - type: grid
+        cards:
+          - type: heading
+            heading: Einstellungen
+            icon: mdi:tune
+          - type: tile
+            entity: button.dene_berechnen
+            name: Berechnen
+            grid_options: {columns: 6, rows: 1}
+            tap_action: {action: perform-action, perform_action: button.press, target: {entity_id: button.dene_berechnen}}
+          - type: tile
+            entity: button.dene_optimierung_uebernehmen
+            name: Optimierung übernehmen
+            grid_options: {columns: 6, rows: 1}
+            tap_action: {action: perform-action, perform_action: button.press, target: {entity_id: button.dene_optimierung_uebernehmen}}
+          - type: entities
+            state_color: true
+            entities:
+              - entity: select.dene_woche
+                name: Woche
+              - entity: number.dene_pv_leistung
+                name: PV-Leistung
+              - entity: number.dene_batteriekapazitaet
+                name: Batterie
+              - type: section
+                label: Flexibilität
+              - entity: select.dene_waermepumpe_modus
+                name: Wärmepumpe
+              - entity: select.dene_ev_ladeprofil
+                name: EV-Ladeprofil
+              - entity: switch.dene_heizstab
+              - entity: switch.dene_netzladen
+                name: Netzladen Batterie
+              - entity: select.dene_netzgrenze
+                name: Netzgrenze
+          - type: markdown
+            content: >-
+              **{{ states('sensor.dene_rechenstatus') | capitalize }}:**
+              {{ state_attr('sensor.dene_rechenstatus', 'meldung') }}
+
+              <small>„optimiert“ gilt gemeinsam für Wärmepumpe, EV und Batterie (ein LP plant alle drei, ohne Heizstab).
+              Die Netzgrenze wirkt nur auf die Optimierung.</small>
+
+      # --- Mitte: Kennzahlen, Vergleich und Wochenbild ---
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Kennzahlen der Woche
+            icon: mdi:chart-box-outline
+            badges:
+              - type: entity
+                entity: sensor.dene_rechenstatus
+                show_state: true
+          - type: tile
+            entity: sensor.dene_kosten_aktiv
+            name: Kosten
+            grid_options: {columns: 6, rows: 1}
+          - type: tile
+            entity: sensor.dene_einsparung
+            name: Einsparung
+            grid_options: {columns: 6, rows: 1}
+          - type: tile
+            entity: sensor.dene_netzbezug
+            name: Netzbezug
+            grid_options: {columns: 6, rows: 1}
+          - type: tile
+            entity: sensor.dene_autarkie
+            name: Autarkie
+            grid_options: {columns: 6, rows: 1}
+          - type: markdown
+            grid_options: {columns: full}
+            content: |-
+              {%- set s = ['sensor.dene_kosten_referenz', 'sensor.dene_kosten_regeln', 'sensor.dene_kosten_optimierung', 'sensor.dene_kosten_aktiv'] -%}
+              {%- macro zeile(name, k, n) -%}
+              | {{ name }} |{% for e in s %} {% set v = state_attr(e, k) %}{{ '–' if v is none else ('%.*f' | format(n, v)) | replace('.', ',') }} |{% endfor %}
+              {% endmacro -%}
+              | Woche {{ states('select.dene_woche') }} | Referenz (AP4) | Regeln (AP5) | Optimierung (AP7) | Aktiv: {{ state_attr('sensor.dene_kosten_aktiv', 'variante') or '–' }} |
+              |:--|--:|--:|--:|--:|
+              {{ zeile('Kosten [EUR]', 'Kosten [EUR]', 2) }}{{ zeile('Netzbezug [kWh]', 'Netzbezug [kWh]', 1) }}{{ zeile('Netzspitze [kW]', 'Netzspitze [kW]', 2) }}{{ zeile('Autarkie [%]', 'Autarkie [%]', 1) }}{{ zeile('Batterie Ende [kWh]', 'Batterie Ende [kWh]', 2) }}
+          - type: picture-entity
+            entity: image.dene_wochenbild
+            show_name: false
+            show_state: false
+            tap_action: {action: more-info}
+            grid_options: {columns: full}
+
+      # --- Rechts: Sollwerte der aktiven Auswahl jetzt ---
+      - type: grid
+        cards:
+          - type: heading
+            heading: Sollwerte jetzt
+            icon: mdi:clock-outline
+          - type: tile
+            entity: sensor.dene_sollwert_ev
+            name: EV-Ladeleistung
+          - type: tile
+            entity: sensor.dene_sollwert_waermepumpe
+            name: Wärmepumpe
+          - type: tile
+            entity: sensor.dene_sollwert_batterie
+            name: Batterie (+ laden, − entladen)
+          - type: tile
+            entity: sensor.dene_sollwert_heizstab
+            name: Heizstab
+          - type: markdown
+            content: >-
+              {%- set z = state_attr('sensor.dene_sollwert_ev', 'zeitpunkt_modell_2025') -%}
+              {%- set tage = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'] -%}
+              Aktive Auswahl ({{ state_attr('sensor.dene_kosten_aktiv', 'variante') or '–' }}) zu
+              {{ tage[now().weekday()] }} {{ now().strftime('%H:%M') }} Uhr.
+              {% if z %}Modellzeitpunkt: {{ tage[as_datetime(z).weekday()] }} {{ as_datetime(z).strftime('%d.%m.%Y %H:%M') }} Uhr.{% endif %}
+
+              <small>Nur Modellwerte mit den Daten von 2025; es werden keine Geräte gesteuert.</small>
+          - type: entities
+            title: Preise
+            entities:
+              - entity: select.dene_tarif
+              - entity: select.dene_modul

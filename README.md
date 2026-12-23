@@ -1,6 +1,6 @@
 # DeNe – Stromkosten eines Einfamilienhauses
 
-Hochschulprojekt DeNe: Stromflüsse eines Einfamilienhauses im Jahr 2025 in Viertelstunden. Haushalt, PV, Batterie, Wärmepumpe, Elektrofahrzeug und Heizstab kommen stufenweise hinzu. Darauf bauen Flexibilität (AP5), Kosten (AP6) und die Optimierung (AP7) auf.
+Hochschulprojekt DeNe: Stromflüsse eines Einfamilienhauses im Jahr 2025 in Viertelstunden. Haushalt, PV, Batterie, Wärmepumpe, Elektrofahrzeug und Heizstab kommen stufenweise hinzu. Darauf bauen Flexibilität (AP5), Kosten (AP6) und die Optimierung (AP7) auf. AP8 zeigt und bedient das Modell in Home Assistant.
 
 ## Installation
 
@@ -93,6 +93,17 @@ Dieselben Befehle unter Windows:
 
 `ap7` liest die Mappe sowie die gespeicherten Ergebnisse aus AP4 und AP5 und optimiert mit einem LP im rollierenden Horizont (Verfahren in [docs/schnittstelle.md](docs/schnittstelle.md)). Der Lauf ganz ohne Angaben rechnet Jahr, drei Wochen, Netzgrenzen und Sensitivitäten und schreibt nach `ergebnisse/ap7/` und `ergebnisse/grafiken/`, mit Angaben nach `ergebnisse/ansichten/ap7/` (nicht versioniert). Ist eine Netzgrenze nicht einzuhalten, meldet `ap7` den ersten Planzeitpunkt.
 
+### AP8: Home Assistant
+
+Ein Dashboard in Home Assistant zeigt PV, Batterie, Wärmepumpe, EV und Heizstab und rechnet Referenz (AP4), Regeln (AP5) und Optimierung (AP7) für eine Woche. Start mit Docker Desktop im Ordner `homeassistant/`:
+
+```bash
+docker compose up -d --build     # danach http://localhost:8123, Seitenleiste „DeNe“
+docker compose down
+```
+
+Bedienung, Windows und Mac: [homeassistant/README.md](homeassistant/README.md). Es werden keine Geräte gesteuert.
+
 ### AP1
 
 AP1 besteht aus drei eigenständigen Skripten. Sie schreiben ihre PNG nach `ergebnisse/grafiken/`:
@@ -125,13 +136,15 @@ Werte, Einheiten und Quellen: [docs/parameter.md](docs/parameter.md). Nach einer
 | `AP1/` | Netzentgelte, Merit Order, Verbraucherpreise |
 | `dene/` | Modellcode |
 | `tests/` | Tests mit synthetischen Reihen und mit der echten Mappe |
-| `docs/` | [Parameter](docs/parameter.md), [Schnittstelle AP5 bis AP7](docs/schnittstelle.md) |
+| `docs/` | [Parameter](docs/parameter.md), [Schnittstelle AP5 bis AP8](docs/schnittstelle.md) |
+| `homeassistant/` | AP8: `docker-compose.yml`, Konfiguration, Dashboard und Integration für Home Assistant |
 | `ergebnisse/ap2/` | Datenprüfbericht, Eingaben für AP5 |
 | `ergebnisse/ap3/` | Profilvergleich WPuQ mit H25 und H0 |
 | `ergebnisse/ap4/` | je Stufe `quarter.csv` und `daily.csv`, `kennzahlen.csv`, `bilanzpruefung.csv`, `stufen.md` |
 | `ergebnisse/ap5/` | `kennzahlen.csv`, `fahrplaene_*.csv`, `ev_naechte.csv`, `bilanzpruefung.csv`, `ap5_bericht.md` |
 | `ergebnisse/ap6/` | `jahreskosten.csv`, `modul2_vergleich.csv`, `wochenkosten.csv`, `ap1_vergleich.csv`, `ap6_bericht.md` |
 | `ergebnisse/ap7/` | `jahresvergleich.csv`, `wochenvergleich.csv`, `netzgrenze.csv`, `sensitivitaet.csv`, `bilanzpruefung.csv`, `ap7_bericht.md` |
+| `ergebnisse/ap8/` | `ap8_bericht.md` |
 | `ergebnisse/grafiken/` | `ap3_jahr`, `ap4_jahr`, `ap4_sommertag`, `ap4_kompakt`, `ap5_*`, `ap6_*`, `ap7_*` (SVG, PNG 300 dpi), AP1-Grafiken |
 
 ## Arbeitspakete
@@ -145,6 +158,7 @@ Werte, Einheiten und Quellen: [docs/parameter.md](docs/parameter.md). Nach einer
 | AP5 | Fahrpläne für Wärmepumpe, EV und Batterie in drei Beispielwochen | `dene/flexibilitaet.py` | `ergebnisse/ap5/`, `grafiken/ap5_*` |
 | AP6 | Kosten mit dynamischem und festem Tarif, § 14a Modul 1, 2 und 3 | `dene/kosten.py` | `ergebnisse/ap6/`, `grafiken/ap6_*` |
 | AP7 | Kostenminimale Fahrpläne: LP mit rollierendem Horizont, Netzgrenzen, Sensitivitäten | `dene/optimierung.py` | `ergebnisse/ap7/`, `grafiken/ap7_*` |
+| AP8 | Home-Assistant-Dashboard mit drei Varianten und Sollwerten | `dene/ha_schnittstelle.py`, `homeassistant/` | `ergebnisse/ap8/` |
 
 Gemeinsam genutzt: `dene/__main__.py` (Einstieg), `eingaben.py`, `config.py`, `views.py`, `plotting.py`, `reporting.py`.
 

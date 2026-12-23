@@ -1,0 +1,25 @@
+# AP8: Home Assistant für das DeNe-Modell. Versioniert sind nur diese Datei, das Dashboard und die Integration.
+# Bewusst ohne default_config: keine Gerätesuche im Heimnetz (zeroconf, ssdp, dhcp, bluetooth).
+# frontend bringt Oberfläche, Anmeldung, REST-API und Dashboards mit.
+frontend:
+
+homeassistant:
+  name: DeNe
+  time_zone: Europe/Berlin
+  unit_system: metric
+  currency: EUR
+  country: DE
+  language: de
+
+# Die Integration ruft nur den Rechendienst im internen Docker-Netz auf.
+dene:
+  url: http://dene-rechner:8099
+
+lovelace:
+  dashboards:
+    dene-modell:
+      mode: yaml
+      filename: dashboards/dene.yaml
+      title: DeNe
+      icon: mdi:home-lightning-bolt
+      show_in_sidebar: true
