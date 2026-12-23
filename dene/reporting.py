@@ -1,4 +1,9 @@
-"""Ergebnisdateien schreiben: CSV, JSON und Markdown-Berichte."""
+"""Ergebnisdateien schreiben: CSV, JSON und Markdown-Berichte.
+
+Platz im Ablauf: am Ende von jahr (AP2 bis AP4); ap5 bis ap7 nutzen csv(). Schreibt u. a.
+ergebnisse/ap2/datenpruefung.md, die AP5-Eingaben in ergebnisse/ap2/ und ergebnisse/ap4/stufen.md.
+Wichtigste Funktionen: csv(), datenpruefung(), ap5_eingaben(), stufenbericht().
+"""
 import json
 from datetime import date, datetime
 from pathlib import Path
@@ -28,6 +33,7 @@ def clean_json(value):
 
 
 def write_json(path, value):
+    """JSON-Datei in UTF-8 schreiben, NaN als null (clean_json())."""
     Path(path).write_text(json.dumps(clean_json(value), ensure_ascii=False, indent=2, allow_nan=False)+"\n", encoding="utf-8")
 
 
@@ -37,7 +43,9 @@ def csv(df, path, index=True, float_format="%.12g"):
 
 
 def markdown_table(df):
+    """Tabelle als Markdown; Zahlen mit vier Nachkommastellen, NaN als Strich."""
     def cell(x):
+        """Eine Zelle als Text; Zahl mit vier Stellen, NaN als Strich."""
         if isinstance(x, float):
             return f"{x:.4f}" if np.isfinite(x) else "–"
         return str(x).replace("|", "/").replace("\n", " ")
@@ -128,6 +136,7 @@ def ap5_eingaben(folder, data, config, heat, ev):
 def flexibilitaet(config, rows):
     """Technische Grenzen je Komponente, getrennt von der AP4-Regel."""
     def p(value, unit):
+        """Wert mit Einheit und Quelle eingaben.py."""
         return {"value": value, "unit": unit, "source": "dene/eingaben.py"}
     b, t, h, e = config["battery"], config["rod"], config["heat_pump"], config["ev"]
     unit = lambda k: "1" if k.startswith("eta") else "kW" if k.endswith("_kw") else "kWh"

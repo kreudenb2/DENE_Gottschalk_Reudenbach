@@ -1,10 +1,10 @@
 """AP8: Schnittstelle für Home Assistant. Rechnet Referenz (AP4), Regeln (AP5) und Optimierung (AP7).
 
-szenario(einstellungen) nimmt die Einstellungen des Dashboards, rechnet eine Woche mit gleichem
-Anfangsstand und gibt Kennzahlen, Viertelstunden und das Wochenbild zurück. Die Funktion ist ohne
-Home Assistant testbar. eingaben.py bleibt unverändert: Änderungen wirken auf eine Kopie der
-Konfiguration. Ändern sich PV oder Batterie, wird der AP4-Jahreslauf neu gerechnet.
-
+Platz im Ablauf: letzter Schritt; nutzt simulation.py, flexibilitaet.py, optimierung.py, kosten.py und
+plotting.py unverändert. Die Integration in homeassistant/config/custom_components/dene ruft nur dienst() auf.
+szenario(einstellungen) rechnet eine Woche mit gleichem Anfangsstand und gibt Kennzahlen, Viertelstunden und
+das Wochenbild zurück; ohne Home Assistant testbar. eingaben.py bleibt unverändert: Änderungen wirken auf eine
+Kopie der Konfiguration. Ändern sich PV oder Batterie, wird der AP4-Jahreslauf neu gerechnet.
 Home Assistant kann pandas, scipy und matplotlib nicht laden; deshalb bietet dienst() dieselben
 Funktionen über HTTP an (python -m dene.ha_schnittstelle, nur im internen Docker-Netz).
 """
@@ -22,17 +22,22 @@ from .kosten import bezugspreis, KOSTEN
 from .simulation import simulate
 
 MAPPE = Path(__file__).resolve().parent.parent/"daten"/"DeNe_AP2-AP4_Jahreslastprofil_2025.xlsx"
-PV_BEREICH_KWP, BATTERIE_BEREICH_KWH = (0.0, 15.0), (0.0, 15.0)    # Bedienbereich im Dashboard
+PV_BEREICH_KWP, BATTERIE_BEREICH_KWH = (0.0, 15.0), (0.0, 15.0)    # Bedienbereich im Dashboard [kWp], [kWh]
 WP_MODI, EV_MODI, OPTIMIERT = ("normal", "vorheizen", "optimiert"), ("sofort", "intelligent", "optimiert"), "optimiert"
 WOCHENNAMEN = {"sommer": "Sommer", "winter": "Winter", "uebergang": "Übergang"}
 VARIANTEN = ("Referenz", "Regeln", "Optimierung")
+# _lock: nur eine Rechnung gleichzeitig; _speicher: einmal geladene Mappe und der letzte AP4-Jahreslauf
 _lock, _speicher = threading.Lock(), {}
 
 
 # --- Einstellungen ---
 
 def standard(config=None):
-    """Startwerte aus eingaben.py; Woche Winter, Regeln wie AP5 'Alles zusammen'."""
+    """Startwerte aus eingaben.py; Woche Winter, Regeln wie AP5 'Alles zusammen'.
+
+    Wärmepumpe "vorheizen", wenn WP_TEMPERATURBAND_K > 0, sonst "normal"; EV wie flexibilitaet.py,
+    standard_optionen() ("intelligent").
+    """
     c = config or load_config()
     return {"woche": "winter", "pv_kwp": float(c["pv"]["kwp"]), "batterie_kwh": float(c["battery"]["capacity_kwh"]),
             "wp_modus": "vorheizen" if c["flex"]["band_k"] > 0 else "normal", "ev_modus": flex.standard_optionen(c)["ev"],
@@ -53,7 +58,14 @@ def optionen(config=None):
 
 
 def pruefe_einstellungen(e, config=None):
-    """Fehlende Werte mit Startwerten ergänzen, unzulässige und widersprüchliche mit Meldung abweisen."""
+    """Fehlende Werte mit Startwerten ergänzen, unzulässige und widersprüchliche mit Meldung abweisen.
+
+    Schwellen: PV und Batterie 0 bis 15 (keine Wahrheitswerte, keine Texte, endlich); Woche, Modi, Tarif und
+    Modul aus den erlaubten Listen; Netzgrenze None oder ein Wert aus AP7_NETZGRENZEN_VERGLEICH_KW.
+    Widerspruch, wenn nur einer der Modi WP und EV "optimiert" ist, oder wenn beide optimiert sind und der
+    Heizstab an oder das Netzladen aus ist (das LP plant ohne Heizstab und mit Netzladen).
+    Ergebnis:  vollständige Einstellungen; Fehler als ValueError mit erlaubtem Bereich.
+    """
     c = config or load_config()
     unbekannt = set(e)-set(standard(c))
     if unbekannt:
@@ -88,10 +100,17 @@ def pruefe_einstellungen(e, config=None):
 
 
 def abgleichen(e, geaendert, config=None):
-    """Nach einer Änderung widerspruchsfreie Einstellungen herstellen.
+    """Nach einer Änderung im Dashboard widerspruchsfreie Einstellungen herstellen.
 
-    'optimiert' für WP oder EV setzt beide auf optimiert, Heizstab aus und Netzladen an. Wer danach
-    einen Regelmodus, den Heizstab an oder das Netzladen aus wählt, kehrt für beide zu den Regeln zurück.
+    Zweck:     "optimiert" gilt gemeinsam für WP, EV und Batterie, weil ein LP sie zusammen plant.
+    Ablauf:
+      1. Wurde WP oder EV auf "optimiert" gestellt: beide optimiert, Heizstab aus, Netzladen an.
+      2. Sonst, wenn noch ein Modus optimiert ist und WP, EV, Heizstab oder Netzladen geändert wurde:
+         jeder noch optimierte Modus kehrt zum Startwert zurück (WP "vorheizen", EV "intelligent").
+         Die gerade gewählte Änderung bleibt, z. B. EV "sofort" mit WP "vorheizen".
+      3. Alle anderen Änderungen (Woche, PV, Batterie, Netzgrenze, Tarif, Modul) wirken ohne Anpassung.
+      4. pruefe_einstellungen() prüft das Ergebnis.
+    Ergebnis:  vollständige, widerspruchsfreie Einstellungen
     """
     c = config or load_config()
     e, s = {**standard(c), **e}, standard(c)
@@ -131,6 +150,7 @@ def _konfiguration(e):
 
 
 def _zeile(r, config):
+    """Kennzahlen einer Ergebnisreihe für die Tabelle; Batterie Ende in kWh."""
     k = opt.kennzahlen(r, config)
     return {"Kosten [EUR]": k[KOSTEN], "Netzbezug [kWh]": k["Netzbezug [kWh]"], "Netzspitze [kW]": k["Netzspitze [kW]"],
             "Autarkie [%]": k["Autarkie [%]"], "Einspeisung [kWh]": k["Einspeisung [kWh]"],
@@ -140,6 +160,16 @@ def _zeile(r, config):
 def szenario(einstellungen, bild=True):
     """Referenz (AP4), Regeln (AP5) und Optimierung (AP7) für eine Woche mit gleichem Anfangsstand.
 
+    Zweck:     Eine Rechnung für das Dashboard; alle drei Varianten starten mit demselben Batteriestand.
+    Ablauf:
+      1. Einstellungen prüfen, Kopie der Konfiguration mit PV, Batterie, Tarif, Modul und Netzgrenze.
+      2. Mappe einmal laden; AP4-Jahreslauf für diese PV und Batterie (nur bei neuer Kombination neu).
+      3. Woche ab Montag 07:00 Uhr ausschneiden; Batteriestand zu Beginn aus dem Jahreslauf.
+      4. Referenz = AP4 Stufe 5. Regeln = AP5 "Alles zusammen" mit den Schaltern Heizstab und Netzladen.
+         Optimierung = AP7 mit Netzgrenze; der EV-Stand am Ende gleicht dem am Anfang.
+      5. Aktive Auswahl: beide Modi optimiert -> Optimierung; WP vorheizen und EV intelligent -> Regeln;
+         sonst "Eigene Auswahl" mit flexibilitaet.py, rechne(): EV immer, WP bei vorheizen, Batterie bei Netzladen.
+      6. Kennzahlen je Variante, Einsparung = Kosten Referenz - Kosten aktive Auswahl [EUR], Wochenbild.
     Ergebnis: einstellungen, kennzahlen (je Variante und 'Aktive Auswahl'), einsparung, aktiv (Name der
     Variante), reihen (Viertelstunden je Variante und 'Aktive Auswahl'), bild (PNG-Bytes oder None).
     """
@@ -214,6 +244,7 @@ def dienst(port=8099):
     letztes = {}
 
     def ergebnis(e):
+        """Letztes Ergebnis wiederverwenden, wenn die Einstellungen gleich sind, sonst neu rechnen."""
         e = pruefe_einstellungen(e)
         if letztes.get("einstellungen") != e:
             letztes.clear()
@@ -221,6 +252,7 @@ def dienst(port=8099):
         return letztes
 
     def antwort(pfad, daten):
+        """Antwort je Pfad; unbekannter Pfad -> KeyError (404)."""
         if pfad == "/optionen":
             return optionen()
         if pfad == "/abgleichen":
@@ -234,7 +266,9 @@ def dienst(port=8099):
         raise KeyError(pfad)
 
     class Handler(BaseHTTPRequestHandler):
+        """HTTP-Anfragen an antwort() weitergeben und als JSON beantworten."""
         def _senden(self, code, inhalt):
+            """Antwort mit Statuscode und JSON-Inhalt schreiben."""
             text = json.dumps(inhalt, ensure_ascii=False, allow_nan=False).encode()
             self.send_response(code)
             self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -243,6 +277,7 @@ def dienst(port=8099):
             self.wfile.write(text)
 
         def _bearbeiten(self, daten):
+            """Fehler zu Statuscodes: 404 unbekannter Pfad, 400 falsche Eingabe, 500 interner Fehler."""
             try:
                 self._senden(200, antwort(self.path, daten))
             except KeyError as exc:
@@ -253,9 +288,11 @@ def dienst(port=8099):
                 self._senden(500, {"fehler": f"Interner Fehler: {type(exc).__name__}: {exc}"})
 
         def do_GET(self):
+            """GET ohne Daten, etwa /optionen."""
             self._bearbeiten({})
 
         def do_POST(self):
+            """POST mit JSON-Inhalt; ungültiges JSON ergibt 400."""
             laenge = int(self.headers.get("Content-Length") or 0)
             try:
                 daten = json.loads(self.rfile.read(laenge) or b"{}")
@@ -264,9 +301,11 @@ def dienst(port=8099):
             self._bearbeiten(daten)
 
         def log_message(self, format, *args):
+            """Zugriffsprotokoll auf die Standardausgabe (Docker-Log)."""
             print(f"{self.address_string()} {format % args}", flush=True)
 
     def vorladen():
+        """Mappe im Hintergrund laden, damit der Dienst sofort antwortet."""
         with _lock:
             _jahr(load_config())
         print("AP8: Mappe geladen", flush=True)

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "dene"
 version = "0.1.0"
-description = "DeNe AP2–AP4: Stromflüsse eines Einfamilienhauses prüfen und simulieren"
+description = "DeNe AP1 bis AP8: Stromflüsse eines Einfamilienhauses prüfen und simulieren"
 requires-python = ">=3.9"
 dependencies = ["pandas>=2.2,<2.3", "numpy>=1.26,<2.1", "openpyxl>=3.1,<4", "matplotlib>=3.9,<3.10", "scipy>=1.11,<1.14"]
 

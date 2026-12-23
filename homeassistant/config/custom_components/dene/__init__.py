@@ -1,5 +1,8 @@
 """DeNe: Home Assistant zeigt und bedient das Modell mit den Daten von 2025; es werden keine Geräte gesteuert.
 
+Platz im Ablauf: wird von configuration.yaml (Eintrag dene:) geladen; danach laden die Plattformen select,
+number, switch, button, sensor und image ihre Entitäten. modell.py hält die Verbindung zum Rechendienst.
+
 Dünne Schicht: Gerechnet wird in dene/ha_schnittstelle.py (Rechendienst im internen Docker-Netz).
 """
 from datetime import timedelta
@@ -29,6 +32,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         hass.async_create_task(async_load_platform(hass, plattform, DOMAIN, {}, config))
 
     async def erste_rechnung(_event=None):
+        """Nach dem Start von Home Assistant einmal mit den Startwerten rechnen."""
         await modell.async_berechnen()
 
     if hass.state is CoreState.running:

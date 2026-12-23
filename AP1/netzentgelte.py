@@ -1,4 +1,10 @@
-"""Netzentgelte vergleichen. Start im Projektordner: python AP1/netzentgelte.py"""
+"""Netzentgelte vergleichen. Start im Projektordner: python AP1/netzentgelte.py
+
+Aufgabe: Jahresnetzentgelte [€ netto/a] der Varianten Standard, Modul 1, Modul 2 und Modul 1+3 nach § 14a EnWG
+gegenüberstellen und die Ersparnis gegenüber Standard ausgeben. Die Beträge sind aus der Excel-Datei übernommen,
+nicht neu berechnet. Platz im Ablauf: AP1, eigenständig; die Module rechnet später dene/kosten.py für 2025 nach.
+Teile: Eingabedaten, Ersparnis je Variante, Grafik ergebnisse/grafiken/ap1_netzentgelte.png.
+"""
 
 from pathlib import Path
 import matplotlib.pyplot as plt

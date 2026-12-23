@@ -1,4 +1,8 @@
-"""AP3/AP4-Kennzahlen und Vergleiche mit Referenzprofilen."""
+"""AP3/AP4-Kennzahlen und Vergleiche mit Referenzprofilen.
+
+Platz im Ablauf: in jahr nach der Datenprüfung (AP3) und nach simulate() (AP4); die Tabellen schreibt
+reporting.py. Wichtigste Funktionen: profilvergleich(), pv_comparison(), netzprofilvergleich(), metrics().
+"""
 import pandas as pd
 from .importer import DT, TZ
 
@@ -63,7 +67,10 @@ def netzprofilvergleich(results, source):
 
 
 def metrics(q):
-    """Jahreskennzahlen einer Stufe."""
+    """Jahreskennzahlen einer Stufe: Energiesummen [kWh], Spitzen [kW] mit Zeitpunkt, Batterie, Quoten.
+
+    Autarkie = 1 - Netzbezug / Last; Eigenverbrauch = (PV - Einspeisung) / PV; JAZ = WP-Wärme / WP-Strom.
+    """
     keys = [k for k in q if k.endswith("_kwh") and not any(x in k for x in ("begin", "end"))]
     m = {k: float(q[k].sum()) for k in keys}
     for k in ("load_kw", "grid_import_kw", "pv_kw", "grid_export_kw"):
