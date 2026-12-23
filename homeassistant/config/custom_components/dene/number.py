@@ -14,7 +14,7 @@ async def async_setup_platform(hass, config, async_add_entities, discovery_info=
 
 
 class DeneZahl(DeneEntitaet, NumberEntity):
-    _attr_mode = NumberMode.SLIDER
+    _attr_mode = NumberMode.BOX
     _attr_native_step = 0.5
 
     def __init__(self, modell, key, schluessel, name, einheit, icon):

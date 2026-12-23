@@ -18,17 +18,17 @@ Danach im Browser <http://localhost:8123> öffnen. Beim ersten Start legt man do
 
 ## Bedienung
 
-1. Links die Einstellungen wählen: Woche, PV-Leistung (0 bis 15 kWp), Batterie (0 bis 15 kWh), Wärmepumpe, EV-Ladeprofil, Heizstab, Netzladen, Netzgrenze, Tarif und § 14a-Modul.
-2. **Berechnen** drücken. Eine Rechnung dauert rund 1 s, die erste nach dem Start rund 5 s.
-3. Mitte: Kosten der aktiven Auswahl, Einsparung gegenüber der Referenz, Netzbezug, Netzspitze, Autarkie; darunter die drei Varianten im Vergleich und das Wochenbild (grau Referenz AP4, blau aktive Auswahl).
-4. Rechts: Sollwerte der aktiven Auswahl für Wochentag und Uhrzeit von jetzt, abgebildet auf die Modellwoche 2025.
+1. Links die Einstellungen wählen: Woche, PV-Leistung (0 bis 15 kWp), Batterie (0 bis 15 kWh), Wärmepumpe, EV-Ladeprofil, Heizstab, Netzladen und Netzgrenze; Tarif und § 14a-Modul stehen rechts in der Karte „Preise“.
+2. **Berechnen** drücken (links oben). Eine Rechnung dauert rund 1 s, die erste nach dem Start rund 5 s.
+3. Mitte: Kosten der aktiven Auswahl, Einsparung gegenüber der Referenz, Netzbezug und Autarkie; darunter die drei Varianten im Vergleich (mit Netzspitze) und das Wochenbild (grau Referenz AP4, blau aktive Auswahl).
+4. Rechts: Sollwerte der aktiven Auswahl für Wochentag und Uhrzeit von jetzt, abgebildet auf die Modellwoche 2025; darunter die Preise.
 5. **Optimierung übernehmen** stellt Wärmepumpe und EV auf „optimiert“ und rechnet.
 
 „optimiert“ gilt gemeinsam für Wärmepumpe, EV und Batterie, weil ein lineares Programm alle drei zusammen plant. Wird eines davon auf „optimiert“ gestellt, folgt das andere; der Heizstab geht aus, das Netzladen an. Ein Regelmodus, Heizstab an oder Netzladen aus führt beide zurück zu den Regeln. Die Netzgrenze wirkt nur auf die Optimierung. Nach jeder Änderung zeigt der Rechenstatus „geändert“, bis neu gerechnet wird.
 
 ## Fehlersuche
 
-- Rechenstatus „Fehler“: Die Meldung steht links unter den Knöpfen, z. B. eine unlösbare Netzgrenze.
+- Rechenstatus „Fehler“: Die Meldung steht links unter den Einstellungen, z. B. eine unlösbare Netzgrenze.
 - `docker compose logs rechner` zeigt jede Anfrage, `docker compose logs homeassistant` Fehler der Integration.
 - Läuft noch ein alter Container auf Port 8123: `docker ps` und ihn stoppen.
 

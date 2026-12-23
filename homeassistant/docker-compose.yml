@@ -13,7 +13,6 @@ services:
       - "127.0.0.1:8123:8123"      # nur von diesem Rechner erreichbar
     volumes:
       - ./config:/config
-      - ..:/dene:ro
     networks: [extern, intern]
     depends_on: [rechner]
 

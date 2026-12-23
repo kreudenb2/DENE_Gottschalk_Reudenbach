@@ -1,5 +1,5 @@
 # AP8: DeNe-Dashboard, nur eingebaute Karten. Ausgelegt für 1920 x 1080 ohne Scrollen.
-# Links Einstellungen, Mitte Kennzahlen, Vergleich und Wochenbild, rechts Sollwerte jetzt.
+# Links Einstellungen, Mitte Kennzahlen, Vergleich und Wochenbild, rechts Sollwerte jetzt und Preise.
 title: DeNe
 views:
   - title: Modell 2025
@@ -14,6 +14,16 @@ views:
           - type: heading
             heading: Einstellungen
             icon: mdi:tune
+          - type: tile
+            entity: button.dene_berechnen
+            name: Berechnen
+            grid_options: {columns: 6, rows: 1}
+            tap_action: {action: perform-action, perform_action: button.press, target: {entity_id: button.dene_berechnen}}
+          - type: tile
+            entity: button.dene_optimierung_uebernehmen
+            name: Optimierung übernehmen
+            grid_options: {columns: 6, rows: 1}
+            tap_action: {action: perform-action, perform_action: button.press, target: {entity_id: button.dene_optimierung_uebernehmen}}
           - type: entities
             state_color: true
             entities:
@@ -34,20 +44,6 @@ views:
                 name: Netzladen Batterie
               - entity: select.dene_netzgrenze
                 name: Netzgrenze
-              - type: section
-                label: Preise
-              - entity: select.dene_tarif
-              - entity: select.dene_modul
-          - type: tile
-            entity: button.dene_berechnen
-            name: Berechnen
-            grid_options: {columns: 6, rows: 1}
-            tap_action: {action: perform-action, perform_action: button.press, target: {entity_id: button.dene_berechnen}}
-          - type: tile
-            entity: button.dene_optimierung_uebernehmen
-            name: Optimierung übernehmen
-            grid_options: {columns: 6, rows: 1}
-            tap_action: {action: perform-action, perform_action: button.press, target: {entity_id: button.dene_optimierung_uebernehmen}}
           - type: markdown
             content: >-
               **{{ states('sensor.dene_rechenstatus') | capitalize }}:**
@@ -69,27 +65,23 @@ views:
                 show_state: true
           - type: tile
             entity: sensor.dene_kosten_aktiv
-            name: Kosten aktive Auswahl
+            name: Kosten
             grid_options: {columns: 6, rows: 1}
           - type: tile
             entity: sensor.dene_einsparung
-            name: Einsparung ggü. Referenz
+            name: Einsparung
             grid_options: {columns: 6, rows: 1}
           - type: tile
             entity: sensor.dene_netzbezug
             name: Netzbezug
-            grid_options: {columns: 4, rows: 1}
-          - type: tile
-            entity: sensor.dene_netzspitze
-            name: Netzspitze
-            grid_options: {columns: 4, rows: 1}
+            grid_options: {columns: 6, rows: 1}
           - type: tile
             entity: sensor.dene_autarkie
             name: Autarkie
-            grid_options: {columns: 4, rows: 1}
+            grid_options: {columns: 6, rows: 1}
           - type: markdown
             grid_options: {columns: full}
-            content: >-
+            content: |-
               {%- set s = ['sensor.dene_kosten_referenz', 'sensor.dene_kosten_regeln', 'sensor.dene_kosten_optimierung', 'sensor.dene_kosten_aktiv'] -%}
               {%- macro zeile(name, k, n) -%}
               | {{ name }} |{% for e in s %} {% set v = state_attr(e, k) %}{{ '–' if v is none else ('%.*f' | format(n, v)) | replace('.', ',') }} |{% endfor %}
@@ -131,3 +123,8 @@ views:
               {% if z %}Modellzeitpunkt: {{ tage[as_datetime(z).weekday()] }} {{ as_datetime(z).strftime('%d.%m.%Y %H:%M') }} Uhr.{% endif %}
 
               <small>Nur Modellwerte mit den Daten von 2025; es werden keine Geräte gesteuert.</small>
+          - type: entities
+            title: Preise
+            entities:
+              - entity: select.dene_tarif
+              - entity: select.dene_modul
