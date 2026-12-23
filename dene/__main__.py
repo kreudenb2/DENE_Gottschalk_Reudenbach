@@ -1,4 +1,10 @@
-"""Einstieg: python -m dene jahr | ansicht --von JJJJ-MM-TT --bis JJJJ-MM-TT | ap5 | ap6 | ap7 [Optionen]"""
+"""Einstieg: python -m dene jahr | ansicht --von JJJJ-MM-TT --bis JJJJ-MM-TT | ap5 | ap6 | ap7 [Optionen]
+
+Platz im Ablauf: verbindet alle Schritte in fester Reihenfolge. jahr (AP2 bis AP4) liest daten/ und schreibt
+ergebnisse/ap2 bis ap4; ap5 liest ergebnisse/ap4; ap6 liest ap4 und ap5; ap7 liest ap4, ap5 und die Mappe.
+Läufe ohne Angaben schreiben nach ergebnisse/apN und grafiken/, Läufe mit Angaben nach ergebnisse/ansichten/.
+Wichtigste Funktionen: jahr(), ap5(), ap6(), ap7(), main() (Kommandozeile und verständliche Fehlermeldungen).
+"""
 import argparse
 from pathlib import Path
 import sys
@@ -18,6 +24,7 @@ AP3_SPALTEN = ["h25_kwh", "h0_kwh", "p25_share", "s25_share", "pv_kwh_kwp"]
 
 
 def ordner(name):
+    """Unterordner von ergebnisse/ anlegen, falls er fehlt, und zurückgeben."""
     path = ERGEBNISSE/name
     path.mkdir(parents=True, exist_ok=True)
     return path
@@ -101,15 +108,18 @@ def ap5_eingabe(args, config):
     """Kommandozeile in Zeiträume und Optionen übersetzen; Fehler mit erlaubtem Bereich melden."""
     from .flexibilitaet import WOCHEN, standard_optionen, pruefe_optionen, pruefe_zeitraum
     def zahl(text, name, bereich):
+        """Text mit Punkt oder Komma als Zahl lesen; sonst Fehler mit erlaubtem Bereich."""
         try:
             return float(text.replace(",", "."))
         except ValueError:
             raise ValueError(f"{name}: '{text}' ist keine Zahl; erlaubt: {bereich}") from None
     def schalter(text, name):
+        """Nur 'an' (True) oder 'aus' (False) sind erlaubt."""
         if text not in ("an", "aus"):
             raise ValueError(f"{name}: '{text}' ist unzulässig; erlaubt: an, aus")
         return text == "an"
     def datum(text, name):
+        """Datum im Format JJJJ-MM-TT lesen; sonst Fehler."""
         try:
             return pd.to_datetime(text, format="%Y-%m-%d")
         except ValueError:
@@ -250,12 +260,14 @@ def ap7(args):
     ziel, tabellen, pruefungen = ordner("ap7" if standard else "ansichten/ap7"), {}, []
 
     def lauf(name, g, c, start, netzgrenze=grenze, ev_ende=None):
+        """Einen Optimierungslauf rechnen und seine Prüfungen sammeln."""
         print(f"  {name} …", flush=True)
         r, p = opt.optimiere(g, c, start, netzgrenze, ev_ende)
         pruefungen.extend({"Lauf": name, **zeile} for zeile in p.rows)
         return r
 
     def zeile(fall, r, **extra):
+        """Eine Tabellenzeile mit Kosten, Kennzahlen und Endständen."""
         return {**extra, "Fall": fall, **opt.kennzahlen(r, config), **opt.endstaende(r, config)}
 
     wochen = []
@@ -305,6 +317,7 @@ def ap7(args):
 
 
 def main(argv=None):
+    """Kommandozeile auswerten und den Befehl ausführen; Fehler als Meldung "FEHLER: ..." mit Rückgabewert 2."""
     parser = argparse.ArgumentParser(prog="python -m dene", description="DeNe: Stromflüsse und Kosten eines Einfamilienhauses, AP2 bis AP7")
     commands = parser.add_subparsers(dest="befehl", required=True)
     commands.add_parser("jahr", help="Jahreslauf AP2 bis AP4 rechnen")

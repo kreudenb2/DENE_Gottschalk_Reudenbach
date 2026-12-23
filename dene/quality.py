@@ -1,4 +1,9 @@
-"""AP2: Quell- und Rasterprüfungen, ohne Auswertung des Anzeigetextes Prüfhinweis."""
+"""AP2: Quell- und Rasterprüfungen, ohne Auswertung des Anzeigetextes Prüfhinweis.
+
+Platz im Ablauf: direkt nach importer.py; scheitert eine Prüfung, bricht jahr ab und schreibt
+ergebnisse/ap2/datenpruefung.md. Checks sammelt Prüfungen auch für validation.py.
+Wichtigste Funktionen: Checks, check_inputs().
+"""
 import numpy as np
 import pandas as pd
 from .importer import expected_index, aggregate_daily, ENERGIES, TZ
@@ -7,24 +12,33 @@ from .importer import expected_index, aggregate_daily, ENERGIES, TZ
 class Checks:
     """Sammelt Prüfergebnisse als Tabellenzeilen."""
     def __init__(self):
+        """Leere Liste der Prüfzeilen."""
         self.rows = []
 
     def add(self, name, actual, reference, ok, source="Arbeitsmappe", interpretation="", severity="error"):
+        """Eine Prüfung eintragen; ok entscheidet über "pass" oder severity."""
         numeric = isinstance(actual, (float, int, np.number)) and isinstance(reference, (float, int, np.number))
         self.rows.append({"check": name, "source": source, "result": actual, "reference": reference,
                           "deviation": float(actual-reference) if numeric else None,
                           "status": "pass" if bool(ok) else severity, "interpretation": interpretation})
 
     def near(self, name, actual, reference, tol, **kwargs):
+        """Bestanden, wenn |actual - reference| <= tol und actual endlich ist."""
         self.add(name, float(actual), float(reference), np.isfinite(actual) and abs(actual-reference) <= tol, **kwargs)
 
     @property
     def failed(self):
+        """Wahr, wenn mindestens eine Prüfung den Status "error" hat."""
         return any(r["status"] == "error" for r in self.rows)
 
 
 def check_inputs(data, config):
-    """AP2: Raster, Vollständigkeit, Jahressummen, Ersatzwerte und Herkunft prüfen."""
+    """AP2: Raster, Vollständigkeit, Jahressummen, Ersatzwerte und Herkunft prüfen.
+
+    Kontrollwerte stammen aus der Mappe, z. B. 35.040 Viertelstunden, 3.800 kWh je Haushaltsprofil,
+    1.084,50 kWh/kWp PV, 89,32 EUR/MWh mittlerer Spotpreis. Ergebnis: Checks und berechnete Tageswerte
+    (None, wenn schon das Zeitraster falsch ist).
+    """
     q, d = data.quarter, data.daily_source
     c = Checks()
     idx = expected_index()

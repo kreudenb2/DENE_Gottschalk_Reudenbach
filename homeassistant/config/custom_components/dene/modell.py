@@ -3,6 +3,8 @@
 Keine eigene Rechenlogik: Prüfung, Abgleich widersprüchlicher Modi, Rechnung und Sollwerte kommen aus
 dene/ha_schnittstelle.py. Die Rechnung läuft im Rechendienst, Home Assistant wartet nur asynchron auf die
 Antwort; der Event-Loop wird nie blockiert. Nur eine Rechnung gleichzeitig.
+Platz im Ablauf: __init__.py legt das Modell an und ruft async_start(); die Entitäten melden sich mit anmelden()
+an und rufen async_einstellen() und async_berechnen(). Endpunkte: /optionen, /abgleichen, /szenario, /sollwert.
 """
 import asyncio
 import base64
@@ -25,7 +27,10 @@ class DienstFehler(HomeAssistantError):
 
 
 class DeneModell:
+    """Zustand der Integration: Einstellungen, letztes Ergebnis, Bild, Sollwerte, Status und Meldung."""
+
     def __init__(self, hass: HomeAssistant, url: str) -> None:
+        """Leeren Zustand anlegen; url ist die Adresse des Rechendienstes."""
         self.hass, self.url = hass, url.rstrip("/")
         self.optionen: dict[str, Any] = {}
         self.einstellungen: dict[str, Any] = {}
@@ -40,6 +45,7 @@ class DeneModell:
     # --- Verbindung ---
 
     async def _anfrage(self, pfad: str, daten: dict[str, Any] | None = None) -> dict[str, Any]:
+        """GET ohne daten, sonst POST als JSON; Zeitlimit 300 s. Netzfehler oder Status ungleich 200: DienstFehler."""
         session = async_get_clientsession(self.hass)
         try:
             if daten is None:
@@ -71,11 +77,13 @@ class DeneModell:
 
     @callback
     def anmelden(self, zuhoerer: Callable[[], None]) -> Callable[[], None]:
+        """Entität für Änderungen anmelden; die Rückgabe meldet sie wieder ab."""
         self._zuhoerer.append(zuhoerer)
         return lambda: self._zuhoerer.remove(zuhoerer)
 
     @callback
     def _setze(self, status: str, meldung: str) -> None:
+        """Status und Meldung setzen und alle angemeldeten Entitäten benachrichtigen."""
         self.status, self.meldung = status, meldung
         for zuhoerer in list(self._zuhoerer):
             zuhoerer()
@@ -104,6 +112,7 @@ class DeneModell:
             await self.async_berechnen()
 
     async def async_berechnen(self) -> None:
+        """Szenario rechnen lassen. Läuft schon eine Rechnung, nur eine Meldung; danach Sollwerte holen."""
         if self._lock.locked():
             self._setze(self.status, "Es läuft bereits eine Rechnung; bitte warten.")
             return

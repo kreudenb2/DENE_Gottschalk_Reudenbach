@@ -1,6 +1,6 @@
 # Parameter
 
-Alle änderbaren Werte stehen in [dene/eingaben.py](../dene/eingaben.py) und sind dort mit `# INPUT:` markiert. Nach einer Änderung neu rechnen: `python -m dene jahr`, danach `ap5` und `ap6`. `dene/config.py` prüft die Werte und bricht bei unzulässigen Angaben ab.
+Alle änderbaren Werte stehen in [dene/eingaben.py](../dene/eingaben.py) und sind dort mit `# INPUT:` markiert. Nach einer Änderung neu rechnen: `python -m dene jahr`, danach `ap5`, `ap6` und `ap7`. Das Dashboard liest die Werte beim Neustart des Rechendienstes. `dene/config.py` prüft die Werte und bricht bei unzulässigen Angaben ab.
 
 | Größe | Wert | Einheit | Quelle / Begründung |
 | --- | --- | --- | --- |
@@ -26,7 +26,7 @@ Alle änderbaren Werte stehen in [dene/eingaben.py](../dene/eingaben.py) und sin
 
 ## AP5: Grenzen der Flexibilität
 
-Diese Werte wirken nur auf `python -m dene ap5`, nicht auf den Jahreslauf. „Annahme“ heißt: ohne Literaturbeleg gesetzt.
+Diese Werte wirken ab `python -m dene ap5`, nicht auf den Jahreslauf. EV-Batterie, Start- und Mindestladestand, Temperaturband, Wärmekapazität und Vorheizleistung gelten auch in `ap7` und im Dashboard; über die gespeicherten AP5-Fahrpläne wirken alle Werte zudem auf die Wochenvergleiche in `ap6` und `ap7`. „Annahme“ heißt: ohne Literaturbeleg gesetzt.
 
 | Komponente | Grenze | Wert | Einheit | Herkunft |
 | --- | --- | --- | --- | --- |
@@ -52,7 +52,7 @@ Zulässige Nutzereingaben: Temperaturband 0 bis 2,2 K, EV-Leistung über 0 bis 1
 
 ## AP6: Preise und Tarife
 
-Alle Preise netto. Diese Werte wirken auf `python -m dene ap6` und `ap7`. Netzentgelte: RheinNetz GmbH (2025), Preisblätter Strom 2025, übernommen über die AP1-Mappe.
+Alle Preise netto. Diese Werte wirken auf `python -m dene ap6`, `ap7` und das Dashboard. Tarif und § 14a-Variante sind nur Voreinstellungen: der Standardlauf von `ap6` rechnet ohnehin alle Tarife und Varianten. Netzentgelte: RheinNetz GmbH (2025), Preisblätter Strom 2025, übernommen über die AP1-Mappe.
 
 | Größe | Wert | Einheit | Herkunft |
 | --- | --- | --- | --- |
@@ -77,7 +77,7 @@ Gegenprobe: Mit 8.800 kWh und gleichmäßigem Verbrauch ergeben die Netzentgelte
 
 ## AP7: Optimierung
 
-Diese Werte wirken nur auf `python -m dene ap7`. Alle Grenzen der Speicher stammen aus AP4 und AP5 (Abschnitte oben); der Heizstab bleibt aus.
+Diese Werte wirken auf `python -m dene ap7`; die Netzgrenzen (Voreinstellung und Liste) auch im Dashboard. Alle Grenzen der Speicher stammen aus AP4 und AP5 (Abschnitte oben); der Heizstab bleibt aus.
 
 | Größe | Wert | Einheit | Herkunft |
 | --- | --- | --- | --- |

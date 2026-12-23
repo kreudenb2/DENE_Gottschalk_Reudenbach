@@ -1,4 +1,11 @@
-"""Strommix und Verbraucherpreise vergleichen. Start im Projektordner: python AP1/verbraucherpreise.py"""
+"""Strommix und Verbraucherpreise vergleichen. Start im Projektordner: python AP1/verbraucherpreise.py
+
+Aufgabe: Strommix 2025 und 2045 als Anteile [%] und den Haushaltsstrompreis aus seinen Bestandteilen berechnen:
+netto [ct/kWh] als Summe, plus 19 % USt, mal 8800 kWh/a ergibt die Jahreskosten [€].
+Platz im Ablauf: AP1, eigenständig, nutzt das Paket dene nicht.
+Teile: Eingabedaten, Summen und Anteile, Preisrechnung, deutsch() für die Anzeige,
+Grafik ergebnisse/grafiken/ap1_verbraucherpreise.png.
+"""
 
 from pathlib import Path
 import matplotlib.pyplot as plt

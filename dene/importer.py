@@ -1,4 +1,9 @@
-"""AP2: Excel-Mappe aus daten/ nur lesend importieren."""
+"""AP2: Excel-Mappe aus daten/ nur lesend importieren.
+
+Platz im Ablauf: erster Rechenschritt von jahr; danach prüft quality.py die Daten. Spalten der Mappe werden
+in kurze Namen übersetzt (COLUMNS), die Zeitachse ist UTC, dazu Ortszeit und Ortsdatum Europe/Berlin.
+Wichtigste Funktionen: import_workbook(), expected_index(), aggregate_daily(). DT = 0,25 h je Viertelstunde.
+"""
 from dataclasses import dataclass
 from pathlib import Path
 import hashlib
@@ -31,6 +36,7 @@ SHEETS = ["Lesehilfe", "Datenlogbuch AP2", "Tageswerte 2025", "Viertelstunden 20
 
 @dataclass
 class Inputs:
+    """Eingelesene Daten: Viertelstunden, Tageswerte, Beispiele und Metadaten."""
     quarter: pd.DataFrame
     daily_source: pd.DataFrame
     examples: pd.DataFrame
@@ -59,7 +65,12 @@ def hash_file(path):
 
 
 def import_workbook(path):
-    """Mappe nur lesend importieren; Prüfsumme vor und nach dem Lesen vergleichen."""
+    """Mappe nur lesend importieren; Prüfsumme vor und nach dem Lesen vergleichen.
+
+    Ablauf: Dateityp prüfen, SHA-256 bilden, Blätter und Spalten prüfen, Viertelstunden und Tageswerte lesen,
+    Ortszeit und Kennzeichen ergänzen, Herkunftszeilen und Quellenlinks lesen, Prüfsumme erneut vergleichen.
+    Ergebnis: Inputs mit quarter (35.040 Viertelstunden), daily_source (365 Tage), Beispieltagen und Metadaten.
+    """
     path = Path(path)
     if path.suffix.lower() != ".xlsx" or not path.is_file() or not zipfile.is_zipfile(path):
         raise ValueError(f"Gültige .xlsx-Datei erforderlich: {path.name}")
@@ -115,6 +126,7 @@ def import_workbook(path):
         metadata["xlsx_members"] = len(archive.namelist())
     w = openpyxl.load_workbook(path, read_only=True, data_only=True)
     def rows(sheet, start=1, end=None):
+        """Nicht leere Zeilen eines Blatts mit Excel-Zeilennummer."""
         return [{"excel_row": i, "values": list(row)} for i, row in enumerate(
                 w[sheet].iter_rows(min_row=start, max_row=end, values_only=True), start) if any(v is not None for v in row)]
     provenance = rows("Datenlogbuch AP2", 58, 64)

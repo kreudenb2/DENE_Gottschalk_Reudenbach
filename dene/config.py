@@ -1,4 +1,10 @@
-"""Modellparameter aus eingaben.py lesen und prüfen."""
+"""Modellparameter aus eingaben.py lesen, als config-Wörterbuch ablegen und prüfen.
+
+Platz im Ablauf: erster Schritt jedes Laufs. load_config() übersetzt die Namen aus eingaben.py in Schlüssel,
+z. B. PV_LEISTUNG_KWP -> config["pv"]["kwp"], WP_TEMPERATURBAND_K -> config["flex"]["band_k"].
+Danach lesen simulation.py, flexibilitaet.py, kosten.py, optimierung.py und ha_schnittstelle.py nur noch config.
+Wichtigste Funktionen: load_config(), validate_config(), pruefe_tarif(), pruefe_netzgrenze(), viertelstunden().
+"""
 from datetime import date
 import math
 from . import eingaben as e
@@ -14,7 +20,12 @@ TARIFE, MODULE = ("dynamisch", "fest"), ("standard", "modul1", "modul1+3")
 
 
 def load_config():
-    """Parameter als verschachteltes Wörterbuch für Simulation und Prüfungen."""
+    """Parameter als verschachteltes Wörterbuch; jeder Aufruf liefert ein neues Wörterbuch.
+
+    Gruppen: pv, battery, heat_pump, ev, rod (Heizstab), flex (AP5), checks (feste Toleranzen),
+    tariff (AP6), opt (AP7). Die Batterie startet immer leer (initial_kwh = 0); AP5 und AP7 setzen
+    für Wochen in einer Kopie den Stand aus dem Jahreslauf (flexibilitaet.py, zeitraum()).
+    """
     c = {
         "pv": {"kwp": e.PV_LEISTUNG_KWP},
         "battery": {"capacity_kwh": e.BATTERIE_KAPAZITAET_KWH, "charge_kw": e.BATTERIE_LADELEISTUNG_KW,
@@ -54,7 +65,10 @@ def load_config():
 
 
 def viertelstunden(von_h, bis_h):
-    """Viertelstunden (0 bis 95) eines Zeitfensters, auch über Mitternacht; Ende exklusiv."""
+    """Viertelstunden (0 bis 95) eines Zeitfensters, auch über Mitternacht; Ende exklusiv.
+
+    Beispiel: 23,75 bis 5,75 Uhr ergibt die Viertelstunden 95 und 0 bis 22 (24 Stück, 6 Stunden).
+    """
     a, b = int(von_h*4), int(bis_h*4)
     return {i % 96 for i in range(a, b if a < b else b+96)}
 
@@ -87,7 +101,13 @@ def validate_tariff(t):
 
 
 def validate_config(c):
-    """Physikalisch unzulässige Werte mit verständlicher Meldung abweisen."""
+    """Physikalisch unzulässige Werte mit verständlicher Meldung abweisen (ValueError).
+
+    Geprüft werden u. a.: alle Zahlen endlich und nicht negativ, Wirkungsgrade in (0, 1], Batterie startet leer,
+    Zeiten auf dem 15-Minuten-Raster, Abfahrt vor Ankunft, COP-Kennlinie steigend sortiert, Heizgrenze nicht über
+    der Raumtemperatur, EV-Mindestreserve <= Start-Ladestand, Temperaturband höchstens 2,2 K, Vorheizleistung
+    höchstens WP-Maximalleistung, danach Tarif (validate_tariff()) und Netzgrenzen (pruefe_netzgrenze()).
+    """
     for group in ("pv", "battery", "heat_pump", "ev", "rod", "flex", "checks"):
         for key, value in c[group].items():
             if isinstance(value, (int, float)) and (not math.isfinite(value) or value < 0):

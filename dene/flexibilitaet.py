@@ -1,8 +1,11 @@
-"""AP5: Fahrpläne mit Flexibilität. simulate() rechnet danach die gemeinsame Bilanz.
+"""AP5: Fahrpläne mit Flexibilität nach festen Regeln. simulate() rechnet danach die gemeinsame Bilanz.
 
-Reihenfolge: Wärmepumpe, EV, Batterie. Jede Funktion liefert nur einen Fahrplan; AP7 kann sie
-einzeln ersetzen. Als Prognose dienen die echten Werte 2025 (perfekte Prognose). Preise des
-Folgetags werden erst ab 13:00 Uhr verwendet.
+Platz im Ablauf: nach dem Jahreslauf (jahr, gespeichert in ergebnisse/ap4); __main__.py, ap5() rechnet drei
+Beispielwochen. Danach bewertet kosten.py (AP6) die Fahrpläne, optimierung.py (AP7) ersetzt sie durch ein LP.
+Reihenfolge: Wärmepumpe, EV, Batterie; jede Funktion liefert nur einen Fahrplan.
+Wichtigste Funktionen: fahrplan_waermepumpe(), fahrplan_ev_intelligent(), fahrplan_batterie(), rechne().
+Als Prognose dienen die echten Werte 2025 (perfekte Prognose). Preise des Folgetags erst ab 13:00 Uhr.
+Preise hier: Day-Ahead-Preis netto in ct/kWh (spot / 10), ohne Netzentgelt-Zonen aus AP6.
 """
 import copy
 import numpy as np
@@ -15,25 +18,31 @@ from .validation import validate_scenario
 
 STUFE = "AP4_5_heizstab"
 WOCHEN = {"sommer": "2025-07-21", "winter": "2025-12-01", "uebergang": "2025-03-10"}
-PREISE_AB_H = 13    # ab dann sind die Preise des Folgetags bekannt
+PREISE_AB_H = 13    # ab 13:00 Uhr Ortszeit sind die Day-Ahead-Preise des Folgetags bekannt
 MAX_TAGE = 14
 EV_MODI = ("sofort", "manuell", "intelligent")
 MASSNAHMEN = {"AP4": (), "Nur EV": ("ev",), "Nur Wärmepumpe": ("wp",), "Nur Batterie": ("batterie",),
               "Alles zusammen": ("wp", "ev", "batterie")}
-EPS = 1e-9
+EPS = 1e-9          # kWh bzw. K; kleiner gilt als null (Rundungsrauschen)
 
 
 # --- Zeitraum und Bedienung ---
 
 def standard_optionen(config):
-    """Bedienwerte aus eingaben.py; die Kommandozeile überschreibt einzelne davon."""
+    """Startwerte der Bedienung: EV "intelligent" fest, Netzladen, Temperaturband und Heizstab aus eingaben.py.
+
+    Die Kommandozeile (__main__.py, ap5_eingabe()) und das Dashboard überschreiben einzelne Werte.
+    Eingaben: NETZLADEN_AKTIV (True), WP_TEMPERATURBAND_K (2,2 K), HEIZSTAB_AKTIV (True), EV_ANKUNFT_H (18 Uhr),
+              EV_LADELEISTUNG_KW (11 kW) als Start und Leistung im Modus manuell.
+    """
     return {"ev": "intelligent", "ev_start_h": float(config["ev"]["arrival_hour"]), "ev_leistung_kw": config["ev"]["charge_kw"],
             "netzladen": config["flex"]["grid_charging"], "band_k": config["flex"]["band_k"],
             "heizstab": config["rod"]["enabled"]}
 
 
 def pruefe_optionen(o, config):
-    """Unzulässige Bedienwerte mit erlaubtem Bereich abweisen."""
+    """Unzulässige Bedienwerte mit erlaubtem Bereich abweisen: EV-Modus, Leistung 0 bis 11 kW, Start im Raster
+    zwischen Ankunft und Abfahrt, Temperaturband 0 bis 2,2 K."""
     e, text = config["ev"], lambda x: f"{x:g}".replace(".", ",")
     if o["ev"] not in EV_MODI:
         raise ValueError(f"EV-Modus '{o['ev']}' ist unzulässig; erlaubt: {', '.join(EV_MODI)}")
@@ -48,13 +57,17 @@ def pruefe_optionen(o, config):
 
 
 def pruefe_zeitraum(von, bis):
-    """Start- und Endtag prüfen; gerechnet wird jeweils ab der Abfahrt um 07:00 Uhr."""
+    """Start- und Endtag prüfen: 1 bis 14 Tage in 2025; gerechnet wird jeweils ab der Abfahrt um 07:00 Uhr."""
     if not 1 <= (bis-von).days <= MAX_TAGE or von.year != 2025 or bis.year != 2025:
         raise ValueError(f"Zeitraum {von:%d.%m.%Y} bis {bis:%d.%m.%Y} ist unzulässig; erlaubt: 1 bis {MAX_TAGE} Tage innerhalb von 2025")
 
 
 def lade_jahr(quarter, config):
-    """Jahresreihen einmal vorbereiten: Wärmebedarf, H, AP4-EV-Fahrplan, Tageskennzeichen."""
+    """Jahresreihen einmal vorbereiten: Wärmebedarf, H [kW/K], AP4-EV-Fahrplan und zwei Tageskennzeichen.
+
+    guenstig: Viertelstunde gehört nach dem Day-Ahead-Preis zu den günstigsten GUENSTIG_ANTEIL (Standard 25 %)
+    ihres Tages; bei gleichem Preis zählt die frühere. heiztag: der Tag hat Raumwärmebedarf > 0.
+    """
     q = quarter.copy()
     heat, h_kw_k = heat_demand(q, config)
     ev, _ = ev_schedule(q, config)
@@ -65,7 +78,13 @@ def lade_jahr(quarter, config):
 
 
 def zeitraum(jahr, config, von, bis, ap4):
-    """Ausschnitt von Abfahrt bis Abfahrt (07:00 Uhr); Batterie-Anfangswert aus den AP4-Ergebnissen."""
+    """Ausschnitt von Abfahrt bis Abfahrt (07:00 Uhr); Batterie-Anfangswert aus den AP4-Ergebnissen.
+
+    Die Kopie der Konfiguration bekommt den Batteriestand des Jahreslaufs zu Beginn des Zeitraums. Weicht die
+    neu gerechnete Referenz um mehr als 1e-6 kWh vom gespeicherten AP4 ab, passen eingaben.py und
+    ergebnisse/ap4 nicht zusammen: Abbruch mit Hinweis auf python -m dene jahr.
+    Ergebnis: Wörterbuch z mit config, h_kw_k (Wärmeverlust H [kW/K]) und den Reihen q, heat, ev des Zeitraums.
+    """
     von, bis = pd.Timestamp(von), pd.Timestamp(bis)
     pruefe_zeitraum(von, bis)
     a, b = [(t+pd.Timedelta(hours=config["ev"]["departure_hour"])).tz_localize(TZ) for t in (von, bis)]
@@ -82,9 +101,27 @@ def zeitraum(jahr, config, von, bis, ap4):
 # --- Fahrplan Wärmepumpe ---
 
 def fahrplan_waermepumpe(z, band_k):
-    """Zugeführte Wärme mit Vorheizen; theta ist die Raumtemperatur über dem Sollwert.
+    """Fahrplan der Wärmepumpe: heizt in günstigen oder sonnigen Viertelstunden vor.
 
-    C*dtheta/dt = Q_zugeführt - Q_referenz - H*theta, expliziter Schritt über 0,25 h.
+    Zweck:     Das Gebäude dient als Wärmespeicher. theta ist die Raumtemperatur über dem Sollwert [K].
+               Wärmebilanz: C * dtheta/dt = Q_zugeführt - Q_referenz - H * theta, expliziter Schritt über 0,25 h.
+               C = Wärmekapazität [kWh/K], H = Wärmeverlust [kW/K] aus simulation.py, heat_demand().
+    Ablauf je Viertelstunde:
+      1. Bedarf = Raumwärme aus AP4 + zusätzliche Verluste H * theta * 0,25 h, weil es wärmer als der Sollwert ist.
+      2. Verfügbaren Strom zum Vorheizen bestimmen (siehe Schwellen).
+      3. Liegt er über dem normalen WP-Strom (Raumwärme / COP), wird vorgeheizt, höchstens bis zur Bandobergrenze.
+         Sonst bleibt die Wärmepumpe aus, solange das Gebäude noch warm genug ist, und läuft danach normal.
+      4. Neue Raumtemperatur: theta + (zugeführte Wärme - Bedarf) / C.
+    Schwellen:
+      - Viertelstunde gehört zu den günstigsten 25 % des Tages (Day-Ahead-Preis): Vorheizen mit voller
+        Vorheizleistung, auch mit Netzstrom. Sonst nur mit PV-Überschuss (PV minus Haushalt, ohne EV und Batterie).
+      - theta erreicht die Bandobergrenze: Sperre an, kein Vorheizen mehr.
+      - theta ist wieder 0 (Sollwert): Sperre aus.
+      - Tag ohne Raumwärmebedarf oder Band 0 K: kein Vorheizen.
+    Eingaben:  WP_TEMPERATURBAND_K [K], Standard 2,2 (über band_k); WP_VORHEIZEN_MAX_KW [kW], Standard 2,72;
+               GEBAEUDE_WAERMEKAPAZITAET_KWH_K [kWh/K], Standard 12,95; GUENSTIG_ANTEIL [-], Standard 0,25
+    Ergebnis:  Tabelle je Viertelstunde: zugeführte Wärme space_heat_kwh [kWh], COP, Referenzwärme und
+               Zusatzverlust [kWh], Raumtemperatur über Sollwert zu Beginn und Ende [K]
     """
     q, config, f = z["q"], z["config"], z["config"]["flex"]
     kapazitaet = f["building_kwh_k"]
@@ -98,12 +135,15 @@ def fahrplan_waermepumpe(z, band_k):
         bedarf = referenz[i]+z["h_kw_k"]*theta*DT
         strom = 0.0
         if band_k > 0 and heiztag[i] and not gesperrt:
+            # günstig: volle Vorheizleistung, auch aus dem Netz; sonst nur PV-Überschuss (kann negativ sein)
             strom = f["preheat_kw"]*DT if guenstig[i] else min(f["preheat_kw"]*DT, ueberschuss[i])
+        # Vorheizen nur, wenn mehr Strom da ist als der normale WP-Strom dieser Viertelstunde
         if strom > referenz[i]/cop[i]:
             waerme[i] = min(strom*cop[i], bedarf+kapazitaet*(band_k-theta))
         else:   # aus, solange das Gebäude über dem Sollwert liegt, sonst normaler Betrieb
             waerme[i] = max(0.0, bedarf-kapazitaet*theta)
         theta += (waerme[i]-bedarf)/kapazitaet
+        # Sperre: nach Erreichen der Bandobergrenze erst wieder vorheizen, wenn theta auf 0 gefallen ist
         if theta < EPS: theta, gesperrt = 0.0, False
         elif theta > band_k-EPS: theta, gesperrt = band_k, True
         ende[i] = theta
@@ -114,7 +154,11 @@ def fahrplan_waermepumpe(z, band_k):
 # --- Fahrplan Elektrofahrzeug ---
 
 def _ev_grundlage(z):
-    """Stunde, Anwesenheit, Fahrbedarf, Ziel-Ladestand und Nächte (18:00 bis 07:00 Uhr)."""
+    """Stunde, Anwesenheit, Fahrbedarf, Ziel-Ladestand und Nächte (18:00 bis 07:00 Uhr).
+
+    Anwesend: ab EV_ANKUNFT_H bis vor EV_ABFAHRT_H, am Samstag und Sonntag ganztägig.
+    Ziel = EV_START_LADESTAND * EV_BATTERIE_KWH = 0,70 * 79 = 55,3 kWh. Nacht = (Index 18:00, Index 07:00).
+    """
     q, e, f = z["q"], z["config"]["ev"], z["config"]["flex"]
     stunde = (q.local_time.dt.hour+q.local_time.dt.minute/60).to_numpy()
     zuhause = (stunde >= e["arrival_hour"]) | (stunde < e["departure_hour"]) | (q.date.dt.dayofweek >= 5).to_numpy()
@@ -125,14 +169,18 @@ def _ev_grundlage(z):
 
 
 def _ev_tabelle(z, laden, zuhause, bedarf, ziel):
-    """Ladestand aus Fahrplan und Fahrten; die Fahrt wird zu Beginn der Viertelstunde abgebucht."""
+    """Ladestand [kWh] aus Fahrplan und Fahrten; die Fahrt wird zu Beginn der Ankunftsviertelstunde abgebucht."""
     ende = ziel+np.cumsum(laden-bedarf)
     return pd.DataFrame({"ev_kwh": laden, "ev_home": zuhause, "ev_demand_kwh": bedarf,
                          "ev_soc_begin_kwh": np.append(ziel, ende[:-1]), "ev_soc_end_kwh": ende}, index=z["q"].index)
 
 
 def fahrplan_ev_fest(z, start_h, leistung_kw):
-    """Modi sofort und manuell: ab start_h mit fester Leistung bis zum Ziel-Ladestand."""
+    """Modi sofort und manuell: ab start_h mit fester Leistung, bis die Fahrt des Tages nachgeladen ist.
+
+    Schwelle: Reicht die Zeit von start_h bis zur Abfahrt nicht, Abbruch mit der nötigen Mindestdauer.
+    Ergebnis: EV-Tabelle (siehe _ev_tabelle()) und eine leere Liste statt eines Nachtprotokolls.
+    """
     stunde, zuhause, bedarf, ziel, naechte = _ev_grundlage(z)
     laden = np.zeros(len(stunde))
     for k, ende in naechte:
@@ -150,7 +198,32 @@ def fahrplan_ev_fest(z, start_h, leistung_kw):
 
 
 def fahrplan_ev_intelligent(z, heat):
-    """Erst Sonne, dann Überschuss der Hausbatterie, dann warten oder günstig aus dem Netz."""
+    """Intelligentes EV-Laden: erst Sonne, dann Abendsonne und Hausbatterie, dann warten oder günstig aus dem Netz.
+
+    Zweck:     Das EV soll morgens den Ziel-Ladestand haben und dafür möglichst Solarstrom nutzen.
+               soc = Ladestand des EV [kWh]; sonne = Einspeisung ohne Heizstab, also PV-Überschuss nach Haushalt,
+               WP und Hausbatterie; rest = Restlast des Hauses (Netzbezug + Entladung) [kWh je Viertelstunde].
+    Ablauf je Tag und Nacht (Nacht = 18:00 bis 07:00 Uhr):
+      1. Sonne am Tag: in Viertelstunden zu Hause (Wochenende) den PV-Überschuss mit voller Leistung laden,
+         höchstens bis zur Obergrenze (Ziel + alle noch folgenden Fahrten, höchstens die Kapazität).
+      2. Um 18:00 Uhr die Fahrt des Tages abbuchen. Dann Abendsonne und freien Inhalt der Hausbatterie laden,
+         zusammen höchstens EV_LANGSAM_KW. Frei ist der Inhalt * eta_entladen, den das Haus bis 07:00 Uhr
+         nicht selbst braucht (batterie_frei()).
+      3. Fehlt danach noch Energie bis zum Ziel: prüfen, ob Warten auf die Sonne des Folgetags reicht.
+      4. Sonst den Rest in den günstigsten Viertelstunden bis 07:00 Uhr aus dem Netz laden (Day-Ahead-Preis).
+    Schwellen:
+      - Fehlt nichts mehr (<= 1e-9 kWh): "fertig".
+      - "warten", wenn es nicht die letzte Nacht ist UND der Ladestand nach der nächsten Fahrt noch über der
+        Mindestreserve liegt UND der Solarstrom des Folgetags mindestens Fehlmenge + nächste Fahrt deckt.
+        Solarstrom des Folgetags: zu Hause am Tag (Wochenende) der Überschuss bis 18:00 Uhr, sonst Abendsonne
+        plus freier Inhalt der Hausbatterie in der nächsten Nacht.
+      - Sonst "Netz". In der letzten Nacht immer "Netz", weil der Zeitraum mit dem Ziel enden muss.
+      - Fällt der Ladestand nach einer Fahrt unter die Mindestreserve: Abbruch.
+    Eingaben:  EV_BATTERIE_KWH [kWh], 79; EV_START_LADESTAND [-], 0,70 (Ziel 55,3 kWh);
+               EV_MINDESTRESERVE [-], 0,40 (31,6 kWh); EV_LANGSAM_KW [kW], 4,2; EV_LADELEISTUNG_KW [kW], 11
+    Ergebnis:  EV-Tabelle (ev_kwh je Viertelstunde, Ladestand [kWh]) und ein Protokoll je Nacht mit Entscheidung
+               und Grund.
+    """
     q, config, f = z["q"], z["config"], z["config"]["flex"]
     _, zuhause, bedarf, ziel, naechte = _ev_grundlage(z)
     b, voll, langsam = config["battery"], config["ev"]["charge_kw"]*DT, f["ev_slow_kw"]*DT
@@ -163,6 +236,7 @@ def fahrplan_ev_intelligent(z, heat):
     obergrenze = np.minimum(f["ev_capacity_kwh"], ziel+np.append(np.cumsum(bedarf[::-1])[::-1][1:], 0))
 
     def bilanz():
+        """Bilanz mit dem bisherigen EV-Fahrplan: PV-Überschuss, Restlast und Batterieinhalt je Viertelstunde."""
         r = simulate(q, ohne_stab, STUFE, heat, pd.DataFrame({"ev_kwh": laden}, index=q.index))
         return r.grid_export_kwh.to_numpy(), (r.grid_import_kwh+r.battery_discharge_kwh).to_numpy(), r.battery_begin_kwh.to_numpy()
 
@@ -181,7 +255,8 @@ def fahrplan_ev_intelligent(z, heat):
         soc -= bedarf[k]
         if soc < reserve-EPS:
             raise ValueError(f"EV: Ladestand fällt am {q.date.iloc[k]:%d.%m.} unter die Mindestreserve; EV_START_LADESTAND erhöhen")
-        # 2. Ab 18:00 Uhr: Abendsonne und freier Inhalt der Hausbatterie, zusammen langsam
+        # 2. Ab 18:00 Uhr: Abendsonne und freier Inhalt der Hausbatterie, zusammen höchstens EV_LANGSAM_KW;
+        #    die Hausbatterie gibt nur ab, was ihre Entladeleistung neben der Restlast des Hauses noch zulässt
         frei = batterie_frei(rest, inhalt, k, ende)
         for i in range(k, ende):
             aus_pv = max(0.0, min(sonne[i], langsam, obergrenze[i]-soc))
@@ -197,6 +272,7 @@ def fahrplan_ev_intelligent(z, heat):
             if nr+1 < len(naechte):
                 k2, ende2 = naechte[nr+1]
                 sonne, rest, inhalt = bilanz()
+                # zuhause[ende]: um 07:00 Uhr zu Hause, also Wochenende; dann zählt die Sonne bis 18:00 Uhr
                 solar = sonne[ende:k2].sum() if zuhause[ende] else batterie_frei(rest, inhalt, k2, ende2)+sonne[k2:ende2].sum()
                 if soc-bedarf[k2] < reserve-EPS:
                     grund = "Mindestreserve nach der nächsten Fahrt unterschritten"
@@ -225,20 +301,62 @@ def fahrplan_ev_intelligent(z, heat):
 # --- Fahrplan Batterie ---
 
 def netzladen_lohnt(p_billig, p_teuer, eta, gamma):
-    """Netzladebedingung in ct/kWh: p_teuer - p_billig/eta > (1 - eta)*gamma/eta."""
+    """Lohnt es, die Batterie bei p_billig aus dem Netz zu laden und bei p_teuer zu entladen?
+
+    Zweck:     Entscheidungsregel für fahrplan_batterie(). Preise: Day-Ahead-Preis netto [ct/kWh].
+               eta = Rundlauf-Wirkungsgrad Laden * Entladen [-]; gamma = Preisbestandteile ohne Beschaffung,
+               netto [ct/kWh] (Netzentgelt, Abgaben, Vertrieb), die auf jede bezogene kWh anfallen.
+    Herleitung:
+      Für 1 kWh Netzstrom zahlt man p_billig + gamma. Die Batterie gibt davon eta kWh zurück und ersetzt
+      später eta kWh Netzbezug zu je p_teuer + gamma. Es lohnt, wenn eta * (p_teuer + gamma) > p_billig + gamma.
+      Umgestellt: p_teuer - p_billig / eta > (1 - eta) * gamma / eta.
+      Die rechte Seite ist die Schwelle: die Verluste kosten auch die festen Bestandteile gamma.
+    Schwellen: Wenn p_teuer - p_billig / eta größer als die Schwelle ist, dann laden; sonst nicht (auch bei Gleichheit).
+    Beispiel mit Standardwerten: eta = 0,949 * 0,949 = 0,90; gamma = 22,26 ct/kWh.
+      Schwelle = 0,10 * 22,26 / 0,90 = 2,47 ct/kWh. Bei p_billig = 8 ct/kWh ist p_billig / eta = 8,89 ct/kWh.
+      p_teuer = 12 ct/kWh: 12 - 8,89 = 3,11 > 2,47, Netzladen lohnt.
+      p_teuer = 11 ct/kWh: 11 - 8,89 = 2,11 < 2,47, Netzladen lohnt nicht.
+    Eingaben:  BATTERIE_WIRKUNGSGRAD_LADEN und _ENTLADEN [-], je Wurzel aus 0,9; PREISBESTANDTEILE_CT_KWH, 22,26
+    Ergebnis:  True oder False
+    """
     return p_teuer-p_billig/eta > (1-eta)*gamma/eta
 
 
 def fahrplan_batterie(z, heat, ev):
     """Netzladung und Entladesperre: teure Viertelstunden mit günstigen früheren paaren.
 
-    Geplant wird zu Beginn und täglich um 13:00 Uhr mit den dann bekannten Preisen. Bestehende
-    Paare bleiben. Zwischen Laden und Entladen liegt keine PV-Ladung.
+    Zweck:     Die Batterie lädt in günstigen Viertelstunden Netzstrom und gibt ihn in teuren an das Haus ab.
+               Grundlage ist die Bilanz mit WP- und EV-Fahrplan, aber ohne Netzladung.
+    Ablauf:
+      1. Planzeitpunkte t: Beginn des Zeitraums und täglich 13:00 Uhr. Bekannt sind die Preise bis Ende des
+         Tages (Beginn) bzw. bis Ende des Folgetags (13:00 Uhr).
+      2. Teure Viertelstunden j des bekannten Zeitraums in absteigender Preisfolge durchgehen. Übersprungen wird j,
+         wenn dort kein Netzbezug mehr übrig ist oder j selbst schon Netzladung hat.
+      3. Kandidaten i: frühere Viertelstunden ab t ohne Entladung. Die Suche rückwärts endet an der letzten
+         PV-Ladung vor j; diese Viertelstunde ist selbst noch Kandidat, frühere nicht. So füllt PV-Strom die
+         Batterie nicht zwischen Netzladung und Entladung.
+      4. Kandidaten nach Preis aufsteigend: solange netzladen_lohnt(), die größte mögliche Menge verschieben.
+      5. Menge eintragen: netz[i] += Menge / eta, Entladung und Inhalt zwischen i und j erhöhen, Sperre setzen.
+         Bestehende Paare bleiben bei späteren Planzeitpunkten erhalten.
+    Schwellen:
+      - netzladen_lohnt(p_i, p_j, eta, gamma) falsch: Abbruch für dieses j, weil teurere Kandidaten folgen.
+      - Menge [kWh, die bei j geliefert werden] = Minimum aus vier Grenzen:
+          a) übriger Netzbezug in j (rest),
+          b) freie Entladeleistung in j: Entladeleistung * 0,25 h - schon geplante Entladung,
+          c) freie Ladeleistung in i, umgerechnet auf gelieferte Energie: (Ladeleistung * 0,25 h - PV-Ladung
+             - schon geplante Netzladung) * eta,
+          d) freie Kapazität zwischen i und j: (Kapazität - höchster Inhalt im Zeitraum) * eta_entladen.
+    Eingaben:  BATTERIE_KAPAZITAET_KWH 7,5; BATTERIE_LADELEISTUNG_KW 4,6; BATTERIE_ENTLADELEISTUNG_KW 4,6;
+               BATTERIE_WIRKUNGSGRAD_LADEN und _ENTLADEN je Wurzel aus 0,9; PREISBESTANDTEILE_CT_KWH 22,26
+    Ergebnis:  zwei Reihen in kWh je Viertelstunde: netz (gewünschte Netzladung) und sperre (Inhalt, der nicht
+               entladen werden darf); beide gehen an simulation.py, simulate().
     """
     q, config, b = z["q"], z["config"], z["config"]["battery"]
     r = simulate(q, config, STUFE, heat, ev)
+    # Preis: Day-Ahead netto [ct/kWh]; gamma: feste Preisbestandteile [ct/kWh]
     preis, gamma = q.spot_eur_mwh.to_numpy()/10, config["flex"]["surcharge_ct_kwh"]
     eta = b["eta_charge"]*b["eta_discharge"]
+    # rest: noch ersetzbarer Netzbezug; inhalt: Batterieinhalt am Ende jeder Viertelstunde [kWh]
     rest, pv_ladung = r.grid_import_kwh.to_numpy().copy(), r.battery_charge_kwh.to_numpy()
     entladung, inhalt = r.battery_discharge_kwh.to_numpy().copy(), r.battery_end_kwh.to_numpy().copy()
     netz, sperre = np.zeros(len(q)), np.zeros(len(q))
@@ -271,7 +389,18 @@ def fahrplan_batterie(z, heat, ev):
 # --- Rechnen und bewerten ---
 
 def rechne(z, optionen, massnahmen):
-    """Fahrpläne der gewählten Maßnahmen bilden, gemeinsame Bilanz rechnen und prüfen."""
+    """Fahrpläne der gewählten Maßnahmen bilden, gemeinsame Bilanz rechnen und prüfen.
+
+    Zweck:     Ein Fall aus AP5, z. B. "Nur EV" oder "Alles zusammen" (Tabelle MASSNAHMEN).
+    Ablauf:
+      1. Mit mindestens einer Maßnahme gilt der Heizstab-Schalter aus optionen (in einer Kopie der Konfiguration).
+      2. "wp": fahrplan_waermepumpe() mit dem Temperaturband; sonst Raumwärme wie AP4.
+      3. "ev": intelligent, manuell oder sofort je nach optionen["ev"]; sonst EV-Ladung wie AP4.
+      4. "batterie" und Netzladen an: fahrplan_batterie(); sonst Batterie nach AP4-Regel.
+      5. simulate() in Stufe 5 rechnet die gemeinsame Bilanz; validate_scenario() prüft sie.
+    Schwellen: Schlägt eine Prüfung fehl: Abbruch mit den Namen der Prüfungen.
+    Ergebnis:  Viertelstunden wie simulate() plus Raumtemperatur, das EV-Protokoll und das Prüfergebnis.
+    """
     heat, ev, netz, sperre, protokoll = z["heat"], z["ev"], None, None, []
     if massnahmen:
         z = {**z, "config": copy.deepcopy(z["config"])}
@@ -298,7 +427,7 @@ def rechne(z, optionen, massnahmen):
 
 
 def kosten_eur(r, gamma):
-    """Vorläufige Bezugskosten netto: Day-Ahead-Preis plus feste Bestandteile."""
+    """Vorläufige Bezugskosten netto [EUR]: Netzbezug * (Day-Ahead-Preis + gamma); ohne Vergütung und Grundpreis."""
     return float((spot_value_eur(r.grid_import_kwh, r.spot_eur_mwh)+r.grid_import_kwh*gamma/100).sum())
 
 
@@ -321,7 +450,7 @@ def kennzahlen(r, ap4, z):
 
 
 def rechne_zeitraum(z, optionen):
-    """Alle fünf Fälle: Ergebnisreihen, Tabelle, EV-Protokoll und Prüfungen."""
+    """Alle fünf Fälle aus MASSNAHMEN rechnen: Ergebnisreihen, Kennzahlentabelle, EV-Protokoll und Prüfungen."""
     pruefe_optionen(optionen, z["config"])
     reihen, zeilen, protokolle, pruefungen = {}, {}, {}, []
     for name, massnahmen in MASSNAHMEN.items():

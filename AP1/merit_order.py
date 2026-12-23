@@ -1,4 +1,11 @@
-"""Merit Order für zwei Modellzeitpunkte. Start im Projektordner: python AP1/merit_order.py"""
+"""Merit Order für zwei Modellzeitpunkte. Start im Projektordner: python AP1/merit_order.py
+
+Aufgabe: Kraftwerke nach Angebotspreis [€/MWh] sortieren und je Szenario (Winterabend, Sommermittag) die
+verfügbare Leistung [GW] aufsummieren, bis die Nachfrage von 65 GW gedeckt ist. Das Gebot dieses letzten
+Blocks ist der Modellpreis. Platz im Ablauf: AP1, eigenständig, nutzt das Paket dene nicht.
+Teile: Eingabedaten, angebotspreis() als Sortierschlüssel, Schleife über die Szenarien, Grafik
+ergebnisse/grafiken/ap1_merit_order.png.
+"""
 
 from pathlib import Path
 import matplotlib.pyplot as plt

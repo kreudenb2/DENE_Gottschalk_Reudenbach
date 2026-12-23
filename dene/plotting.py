@@ -1,4 +1,9 @@
-"""Grafiken als SVG und PNG (300 dpi); Zeitachsen in Ortszeit Europe/Berlin."""
+"""Grafiken als SVG und PNG (300 dpi); Zeitachsen in Ortszeit Europe/Berlin.
+
+Platz im Ablauf: am Ende von jahr, ap5, ap6 und ap7 sowie für das Wochenbild im Dashboard (ap5_woche()).
+Liest nur fertige Ergebnisreihen, rechnet nichts am Modell. Wordgrafiken sind 16 cm breit, Schrift 9 pt.
+Wichtigste Funktionen: cumulative_figure(), ap4_kompakt(), ap5_woche(), ap6_jahreskosten(), ap7_sensitivitaet().
+"""
 import os
 import tempfile
 os.environ.setdefault("MPLCONFIGDIR", os.path.join(tempfile.gettempdir(), "dene-matplotlib"))
@@ -77,11 +82,11 @@ def cumulative_figure(results, period=None, resolution="daily", capacity_kwh=7, 
             label, color, style = FLOW_STYLES[k]
             y = q[k+"_kwh"] / (DT if detail else 1)
             max_y = max(max_y, float(y.max()))
-            # Netzbezug remains legible even when exactly equal to gross load.
+            # Netzbezug bleibt sichtbar, auch wenn er genau der Bruttolast entspricht
             width = 1.65 if k == "grid_import" else .85
             z = 5 if k == "grid_import" else 2
             if detail:
-                # Include end of final interval without dropping its visible width.
+                # Ende des letzten Intervalls mitzeichnen, damit es seine volle Breite behält
                 xe = x.append(pd.DatetimeIndex([x[-1]+pd.Timedelta(minutes=15)]))
                 ye = np.r_[y.to_numpy(), y.iloc[-1]]
                 line, = ax.step(xe, ye, where="post", color=color, ls=style, lw=width, label=label, zorder=z)
@@ -126,7 +131,7 @@ def cumulative_figure(results, period=None, resolution="daily", capacity_kwh=7, 
         axes[-1].xaxis.set_major_formatter(mdates.DateFormatter("%d.%m."))
     fig.suptitle(title or ("Kumulative Szenarien · 2025 · lokale Tagesenergie" if not detail else
                           f"Kumulative Szenarien · {first.local_time.iloc[0].date()} · Viertelstunden"), fontsize=14)
-    # Figure-level legend keeps identical meaning across all six panels.
+    # Eine gemeinsame Legende, weil Farben und Linien in allen sechs Feldern dasselbe bedeuten
     fig.legend(lines.values(), lines.keys(), loc="outside lower center", ncol=4 if detail else 5, fontsize=8)
     return fig, axes
 
